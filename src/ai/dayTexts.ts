@@ -248,6 +248,11 @@ const TRANSITION_MOODS: Record<string, string> = {
   drop: 'Wassertropfen: ruhiges Wasser, Bucht, Spiegelung, Badestopp',
   flag: 'Flagge im Wind: Wind, Segeln, Abfahrt, Gastlandflagge, Hafen',
   sand: 'Sand und Gischt: Strand, Wind, Gischt, Abschied am Ende',
+  watercolor: 'Aquarell: künstlerisch, verträumt, Landschaft, Bucht, Küste, Farben, ruhiger Moment',
+  ink: 'Tusche im Wasser: künstlerisch, geheimnisvoll, Abend, Dämmerung, Nacht, Stimmungswechsel',
+  brush: 'Pinselstrich: künstlerisch, lebendig, Farbe, neuer Ort, Landschaft wird gemalt',
+  tear: 'Papier reißen: künstlerisch, Überraschung, Aufbruch, Kontrast, etwas ganz Neues',
+  oil: 'Ölgemälde: künstlerisch, wie ein Gemälde, Sonnenuntergang, Himmel, Höhepunkt des Tages',
 };
 
 export interface FilmElement {
