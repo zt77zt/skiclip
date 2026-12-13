@@ -26,8 +26,8 @@ export default defineConfig({
         scope: './',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#0b1f33',
-        theme_color: '#0b1f33',
+        background_color: '#0d2b47',
+        theme_color: '#0d2b47',
         // Fotos, Clips und GPX direkt aus der Galerie bzw. der Ski-App an Skiclip teilen
         share_target: {
           action: './share-target',
