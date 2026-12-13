@@ -29,7 +29,8 @@ import { SignaturePad } from './ui/signaturePad';
 import { CertPanel } from './ui/certPanel';
 import { CrewPanel } from './ui/crewPanel';
 import { CrewListPanel } from './ui/crewListPanel';
-import { hasWeather, type Weather } from './weather';
+import { hasWeather, SKIES, dirLabel, type Weather, type WxSample } from './weather';
+import { fetchDayWeather, WeatherFetchError } from './weatherFetch';
 import { GalleyPanel } from './ui/galleyPanel';
 import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
@@ -178,19 +179,101 @@ const weatherFields = {
   bft: $<HTMLSelectElement>('day-bft'),
   dir: $<HTMLSelectElement>('day-dir'),
   sky: $<HTMLSelectElement>('day-sky'),
+  hpa: $<HTMLInputElement>('day-hpa'),
+  trend: $<HTMLSelectElement>('day-trend'),
 };
+/** Messpunkte von Open-Meteo für den aktuellen Tag (leer, wenn nichts geholt). */
+let wxSamples: WxSample[] = [];
 function readWeather(): Weather {
+  const hpa = Number(weatherFields.hpa.value);
   return {
     bft: weatherFields.bft.value === '' ? null : Number(weatherFields.bft.value),
     dir: weatherFields.dir.value,
     sky: weatherFields.sky.value,
+    pressure: weatherFields.hpa.value !== '' && hpa >= 900 && hpa <= 1080 ? Math.round(hpa) : null,
+    trend: weatherFields.trend.value,
+    ...(wxSamples.length ? { samples: wxSamples, source: 'open-meteo' as const } : {}),
   };
 }
 function setWeather(w: Weather | undefined): void {
   weatherFields.bft.value = w?.bft === null || w?.bft === undefined ? '' : String(w.bft);
   weatherFields.dir.value = w?.dir ?? '';
   weatherFields.sky.value = w?.sky ?? '';
+  weatherFields.hpa.value = w?.pressure == null ? '' : String(w.pressure);
+  weatherFields.trend.value = w?.trend ?? '';
+  wxSamples = w?.samples ?? [];
+  updateWxUi();
 }
+
+const wxEls = {
+  btn: $<HTMLButtonElement>('wx-fetch-btn'),
+  interval: $<HTMLSelectElement>('wx-interval'),
+  status: $<HTMLParagraphElement>('wx-status'),
+  list: $<HTMLOListElement>('wx-samples'),
+};
+const WX_INTERVAL_KEY = 'toernclip.wxInterval';
+wxEls.interval.value = localStorage.getItem(WX_INTERVAL_KEY) ?? '3';
+wxEls.interval.addEventListener('change', () => localStorage.setItem(WX_INTERVAL_KEY, wxEls.interval.value));
+let wxBusy = false;
+/** Route des Tages; wird nach dem Anlegen des Routen-Panels gesetzt. */
+let wxRoute: () => RouteData | null = () => null;
+
+/** Knopf, Hinweis und Liste der Messpunkte auf den Stand bringen. */
+function updateWxUi(msg?: string): void {
+  const route = wxRoute();
+  const timed = !!route?.tSec;
+  wxEls.btn.disabled = wxBusy || !timed;
+  if (msg !== undefined) wxEls.status.textContent = msg;
+  else if (wxBusy) wxEls.status.textContent = 'Wetter wird bei Open-Meteo geholt …';
+  else if (!route) wxEls.status.textContent = 'Braucht Netz und die GPX-Datei des Tages (weiter unten laden). Gesendet werden nur Datum und ungefähre Positionen.';
+  else if (!timed) wxEls.status.textContent = 'Diese Route hat keine Uhrzeiten. Bitte die GPX-Datei neu laden.';
+  else if (wxSamples.length) wxEls.status.textContent = 'Wetterdaten: Open-Meteo.com. Werte oben kannst du jederzeit von Hand ändern.';
+  else wxEls.status.textContent = 'Holt Wind, Böen, Luftdruck und Wetter für Abfahrt, unterwegs und Ankunft (braucht Netz).';
+  wxEls.list.hidden = !wxSamples.length;
+  wxEls.list.replaceChildren(
+    ...wxSamples.map((x) => {
+      const li = document.createElement('li');
+      const sky = SKIES.find((k) => k.id === x.sky);
+      const tag = x.kind === 'dep' ? ' Abfahrt' : x.kind === 'arr' ? ' Ankunft' : '';
+      const left = document.createElement('div');
+      const b = document.createElement('b');
+      b.textContent = x.hm;
+      left.append(b);
+      if (tag) {
+        const small = document.createElement('small');
+        small.textContent = tag.trim();
+        left.append(small);
+      }
+      const mid = document.createElement('div');
+      const main = document.createElement('span');
+      main.textContent = `${sky ? `${sky.emoji} ` : ''}${x.bft} Bft ${x.dir ? dirLabel(x.dir, 'de') : ''}`.trim();
+      const sub = document.createElement('small');
+      sub.textContent = [`${x.kn} kn`, x.gust != null ? `Böen ${x.gust} kn` : '', x.hPa != null ? `${x.hPa} hPa` : ''].filter(Boolean).join(' · ');
+      mid.append(main, sub);
+      li.append(left, mid);
+      return li;
+    }),
+  );
+}
+
+wxEls.btn.addEventListener('click', async () => {
+  const route = routePanel.getRoute();
+  if (!route || wxBusy) return;
+  wxBusy = true;
+  updateWxUi();
+  try {
+    const w = await fetchDayWeather(route, Number(wxEls.interval.value) || 3);
+    wxBusy = false;
+    setWeather(w);
+    localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
+    updateSummary();
+    updateWxUi(`${w.samples?.length ?? 0} Messpunkte eingetragen. Wetterdaten: Open-Meteo.com. Werte oben kannst du von Hand ändern.`);
+  } catch (err) {
+    wxBusy = false;
+    updateWxUi(err instanceof WeatherFetchError ? err.message : 'Wetter konnte nicht geholt werden. Später nochmal versuchen oder von Hand eintragen.');
+    console.warn(err);
+  }
+});
 const fileInput = $<HTMLInputElement>('file-input');
 const list = $<HTMLOListElement>('photo-list');
 const countHint = $<HTMLParagraphElement>('count-hint');
@@ -304,9 +387,14 @@ const routePanel = new RoutePanel(
     dayFields.date.dispatchEvent(new Event('input'));
     dayFields.date.dispatchEvent(new Event('change'));
   },
-  () => renderList(),
+  () => {
+    renderList();
+    updateWxUi();
+  },
   (route) => void suggestPlaces(route),
 );
+wxRoute = () => routePanel.getRoute();
+updateWxUi();
 
 /**
  * Start und Ziel aus der Route setzen: nächster Ort der eingebauten Liste.

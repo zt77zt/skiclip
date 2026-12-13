@@ -3,7 +3,7 @@
  * mit Karte, Zahlen und Logbucheintrag. Die Einträge formuliert auf Wunsch der KI-Helfer, sonst steht dort der Tagestext.
  */
 import { drawLogo, drawPdfFooter, ownerLine, preloadLogos } from '../brand/logo';
-import { weatherLine } from '../weather';
+import { SKIES, dirLabel, weatherLine, type WxSample } from '../weather';
 import { VIDEO } from '../config';
 import { FilmText, type Lang } from '../i18n';
 import type { BoatKind } from '../render/boat';
@@ -34,18 +34,21 @@ const T = {
     date: 'Datum', leg: 'Etappe', nm: 'sm', dist: 'Strecke', under: 'Unterwegs', avg: 'Ø Tempo', max: 'Höchsttempo', night: 'Nachts', weather: 'Wind und Wetter',
     total: 'Gesamt', days: 'Tage', entry: 'Logbucheintrag', moments: 'Momente', bay: 'Ankerplatz', page: 'Seite', none: 'Kein Eintrag.',
     foot: 'Erstellt mit Törnclip',
+    wxTitle: 'Wetter unterwegs', wxTime: 'Uhrzeit', wxWind: 'Wind', wxDir: 'aus', wxGust: 'Böen', wxHpa: 'Luftdruck', wxSky: 'Wetter', wxDep: 'Abfahrt', wxArr: 'Ankunft', wxSrc: 'Wetterdaten: Open-Meteo.com (CC BY 4.0), an der Position laut GPX',
   },
   pl: {
     title: 'Dziennik rejsu', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', legs: 'Etapy', day: 'Dzień',
     date: 'Data', leg: 'Etap', nm: 'Mm', dist: 'Dystans', under: 'W rejsie', avg: 'Śr. prędkość', max: 'Maks. prędkość', night: 'W nocy', weather: 'Wiatr i pogoda',
     total: 'Razem', days: 'Dni', entry: 'Wpis do dziennika', moments: 'Chwile', bay: 'Kotwicowisko', page: 'Strona', none: 'Brak wpisu.',
     foot: 'Utworzono w Törnclip',
+    wxTitle: 'Pogoda w rejsie', wxTime: 'Godz.', wxWind: 'Wiatr', wxDir: 'z kier.', wxGust: 'Porywy', wxHpa: 'Ciśnienie', wxSky: 'Pogoda', wxDep: 'wyjście', wxArr: 'przybycie', wxSrc: 'Dane pogodowe: Open-Meteo.com (CC BY 4.0), w pozycji z GPX',
   },
   en: {
     title: 'Logbook', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', legs: 'Legs', day: 'Day',
     date: 'Date', leg: 'Leg', nm: 'nm', dist: 'Distance', under: 'Under way', avg: 'Avg speed', max: 'Top speed', night: 'At night', weather: 'Wind and weather',
     total: 'Total', days: 'Days', entry: 'Log entry', moments: 'Moments', bay: 'Anchorage', page: 'Page', none: 'No entry.',
     foot: 'Made with Törnclip',
+    wxTitle: 'Weather under way', wxTime: 'Time', wxWind: 'Wind', wxDir: 'from', wxGust: 'Gusts', wxHpa: 'Pressure', wxSky: 'Weather', wxDep: 'departure', wxArr: 'arrival', wxSrc: 'Weather data: Open-Meteo.com (CC BY 4.0), at the GPX position',
   },
 };
 const LOCALE: Record<Lang, string> = { de: 'de-DE', pl: 'pl-PL', en: 'en-GB' };
@@ -144,6 +147,60 @@ function factBoxes(ctx: CanvasRenderingContext2D, y: number, items: [string, str
     ctx.fillText(value, x + 24, y + 66, w - 48);
   });
   return y + 150;
+}
+
+/** Höhe der Wettertabelle (0 ohne Messpunkte). */
+function wxTableHeight(samples: WxSample[] | undefined): number {
+  return samples?.length ? 56 + 44 + samples.length * 46 + 48 : 0;
+}
+
+/** Wettertabelle mit den Messpunkten unterwegs (Abfahrt, alle paar Stunden, Ankunft). */
+function wxTable(ctx: CanvasRenderingContext2D, y: number, samples: WxSample[], t: (typeof T)['de'], lang: Lang): number {
+  ctx.fillStyle = NAVY;
+  ctx.font = f(700, 34);
+  ctx.fillText(t.wxTitle, M, y);
+  y += 56;
+  const W = PW - 2 * M;
+  // Spalten: Uhrzeit, Wind, Richtung, Böen, Luftdruck, Wetter
+  const cols = [0, 290, 590, 740, 920, 1140].map((x) => M + x);
+  const head = [t.wxTime, t.wxWind, t.wxDir, t.wxGust, t.wxHpa, t.wxSky];
+  ctx.fillStyle = '#f2f5f8';
+  ctx.fillRect(M, y - 6, W, 44);
+  ctx.fillStyle = GREY;
+  ctx.font = f(600, 24);
+  head.forEach((h, i) => ctx.fillText(h, cols[i] + 12, y + 4, (cols[i + 1] ?? M + W) - cols[i] - 20));
+  y += 44;
+  for (const x of samples) {
+    const sky = SKIES.find((k) => k.id === x.sky);
+    const bft = lang === 'pl' ? `${x.bft}°B` : lang === 'en' ? `F${x.bft}` : `${x.bft} Bft`;
+    const cells = [
+      x.hm,
+      `${bft} · ${x.kn} kn`,
+      x.dir ? dirLabel(x.dir, lang) : '–',
+      x.gust != null ? `${x.gust} kn` : '–',
+      x.hPa != null ? `${x.hPa} hPa` : '–',
+      sky ? `${sky.emoji} ${sky[lang]}` : '–',
+    ];
+    ctx.font = f(500, 29);
+    ctx.fillStyle = NAVY;
+    cells.forEach((c, i) => ctx.fillText(c, cols[i] + 12, y + 8, (cols[i + 1] ?? M + W) - cols[i] - 20));
+    if (x.kind) {
+      ctx.font = f(400, 22);
+      ctx.fillStyle = GOLD;
+      ctx.fillText(x.kind === 'dep' ? t.wxDep : t.wxArr, cols[0] + 100, y + 14, cols[1] - cols[0] - 110);
+    }
+    y += 46;
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(M, y - 2);
+    ctx.lineTo(M + W, y - 2);
+    ctx.stroke();
+  }
+  ctx.font = f(400, 22);
+  ctx.fillStyle = GREY;
+  ctx.fillText(t.wxSrc, M, y + 10, W);
+  return y + 48;
 }
 
 export async function makeLogbook(d: LogbookData): Promise<File> {
@@ -282,7 +339,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
       ctx.fillText(`${t.bay}: ${x.bay}`, M, y, PW - 2 * M);
       y += 56;
     }
-    const wx = weatherLine(x.weather, d.lang);
+    const wx = weatherLine(x.weather, d.lang, true);
     if (wx) {
       ctx.font = f(500, 34);
       ctx.fillStyle = GREY;
@@ -300,9 +357,14 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
       [t.night, r?.nightSec ? hm(r.nightSec) : '–'],
     ]) + 36;
 
+    // Wetter unterwegs (von Open-Meteo); die Karte wird dafür niedriger
+    const samples = x.weather?.samples;
+    const wxH = wxTableHeight(samples);
+    if (samples?.length) y = wxTable(ctx, y, samples, t, d.lang) + 20;
+
     // Karte links im Seitenverhältnis des Films, daneben die Momente (Bildunterschriften)
     const mapW = 1000;
-    const mapH = 1180;
+    const mapH = wxH ? Math.max(760, 1180 - wxH - 20) : 1180;
     const caps = (x.captions ?? []).filter(Boolean);
     const colX = M + mapW + 44;
     const colW = PW - M - colX;

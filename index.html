@@ -39,7 +39,7 @@
         </label>
         <div class="weather-row">
           <label class="field">Wind (Bft)
-            <select id="day-bft"><option value="">–</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+            <select id="day-bft"><option value="">–</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
           </label>
           <label class="field">aus
             <select id="day-dir"><option value="">–</option><option value="N">N</option><option value="NE">NO</option><option value="E">O</option><option value="SE">SO</option><option value="S">S</option><option value="SW">SW</option><option value="W">W</option><option value="NW">NW</option></select>
@@ -47,6 +47,24 @@
           <label class="field">Wetter
             <select id="day-sky"><option value="">–</option><option value="sun">☀️ sonnig</option><option value="fair">🌤️ heiter</option><option value="cloud">☁️ bewölkt</option><option value="rain">🌧️ Regen</option><option value="storm">⛈️ Gewitter</option><option value="haze">🌫️ diesig</option></select>
           </label>
+        </div>
+        <div class="weather-row wx-row2">
+          <label class="field">Luftdruck (hPa)
+            <input id="day-hpa" type="number" inputmode="numeric" min="900" max="1080" step="1" placeholder="z. B. 1015" />
+          </label>
+          <label class="field">Tendenz
+            <select id="day-trend"><option value="">–</option><option value="up">↗ steigend</option><option value="steady">→ gleich</option><option value="down">↘ fallend</option></select>
+          </label>
+        </div>
+        <div class="wx-fetch">
+          <div class="wx-fetch-row">
+            <button id="wx-fetch-btn" class="btn btn-secondary" type="button">🌤️ Wetter aus GPX holen</button>
+            <label class="field">Messpunkte
+              <select id="wx-interval"><option value="2">alle 2 Std.</option><option value="3" selected>alle 3 Std.</option><option value="4">alle 4 Std.</option></select>
+            </label>
+          </div>
+          <p id="wx-status" class="hint"></p>
+          <ol id="wx-samples" class="wx-samples" hidden></ol>
         </div>
         <label class="field">Text zum Tag (Schlussbild)
           <textarea id="day-text" rows="4" maxlength="400" placeholder="Was war heute besonders?"></textarea>

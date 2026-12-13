@@ -171,6 +171,17 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .gal-n input, #gal-days { width: 100%; }
 .weather-row { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 10px; }
 .weather-row select { display: block; width: 100%; margin-top: 6px; min-height: 52px; border-radius: 12px; border: 1px solid #2c5378; background: #0e2740; color: var(--fg); font: inherit; font-size: 1rem; padding: 0 8px; }
+.wx-row2 { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+.wx-fetch { margin: 12px 0 4px; padding: 12px; border-radius: 14px; background: #10304d; }
+.wx-fetch-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; align-items: end; }
+.wx-fetch-row .btn { margin-top: 0; }
+.wx-fetch-row select { display: block; width: 100%; margin-top: 6px; min-height: 52px; border-radius: 12px; border: 1px solid #2c5378; background: #0e2740; color: var(--fg); font: inherit; font-size: 1rem; padding: 0 8px; }
+.wx-fetch .hint { margin: 8px 0 0; font-size: 0.9rem; }
+.wx-samples { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.92rem; }
+.wx-samples li { display: grid; grid-template-columns: 5.2em 1fr; gap: 10px; padding: 7px 0; border-top: 1px solid #2c5378; }
+.wx-samples li b { font-variant-numeric: tabular-nums; }
+.wx-samples li small { display: block; color: var(--muted); font-size: 0.85rem; }
+.wx-samples li div > span { font-weight: 600; }
 .share-note { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #12385a; color: var(--fg); font-size: 0.95rem; }
 #miles-card > summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min-height: 32px; }
 .miles-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0 6px; }
