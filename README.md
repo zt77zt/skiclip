@@ -112,3 +112,7 @@ In „Heute“ unter der Vorschau: „📸 Story-Bild erstellen“ macht ohne Vi
 
 Unter „Mehr“ → „⚓ Meine Ankerplätze“: alle Plätze aus allen Törns auf einer Karte und in einer Liste. Sie entstehen automatisch aus gespeicherten Tagen mit GPX (Anfang und Ende der Route; Name aus Start bzw. Bucht/Ziel, Art aus dem Logbuch-Liegeplatz; unter 300 m = derselbe Platz). Pro Platz Notizen: Grund, Tiefe, Halt, Schwell, Windschutz per Windrose, Restaurant, Notizen, Sterne, Foto. Filter nach Törn und „Wind aus …“ (grün = geschützt). „📖 Revierhandbuch als PDF“. In „Heute“ im Logbuch: „⚓ Notiz zum Ankerplatz“. Die Plätze sind in jeder Törn-Sicherung (ZIP) enthalten.
 
+## Filme auslagern
+
+Törn → „💾 Sicherung“ → „📦 Filme dieses Törns auslagern“: löscht nach einer Sicherung nur die Videos des Törns (Platz auf dem Handy). Tage, Routen, Logbuch, Meilenkonto und Ankerplätze bleiben. „📂 Sicherung laden“ holt die Videos zurück und behält dabei neuere Angaben.
+
