@@ -178,3 +178,6 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .map-time span { flex: 1; }
 .map-time input[type=time] { min-height: 44px; border-radius: 10px; border: 1px solid #2c5378; background: #12304d; color: var(--fg); font: inherit; padding: 0 8px; color-scheme: dark; }
 .map-time .small-icon { min-width: 44px; min-height: 44px; }
+.miles-list li .count { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; min-height: 40px; }
+.miles-list li .count input { width: 22px; height: 22px; accent-color: #ffb547; }
+.miles-list li.off > span { opacity: 0.45; text-decoration: line-through; }

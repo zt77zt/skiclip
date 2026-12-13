@@ -1,5 +1,5 @@
 import type { Lang } from '../i18n';
-import { CARRY_KEY, loadCarry, milesRows, milesTotals, milesYears } from '../miles/account';
+import { CARRY_KEY, loadCarry, setMilesCounted, milesRows, milesTotals, milesYears } from '../miles/account';
 import { canShareFile, downloadFile, shareFile } from '../share';
 import type { SkipperSettings } from '../skipper';
 import { listDays, listToerns, type DayFilm, type Toern } from '../store/db';
@@ -91,8 +91,9 @@ export class MilesPanel {
       return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
     };
     this.list.replaceChildren(
-      ...rows.map((r) => {
+      ...[...rows.filter((r) => r.counted), ...rows.filter((r) => !r.counted)].map((r) => {
         const li = document.createElement('li');
+        if (!r.counted) li.className = 'off';
         const name = document.createElement('span');
         name.textContent = r.name;
         const nm = document.createElement('span');
@@ -105,7 +106,17 @@ export class MilesPanel {
           `${r.from === r.to ? fmt(r.from) : `${fmt(r.from)} – ${fmt(r.to)}`} · ${r.days} ${r.days === 1 ? 'Tag' : 'Tage'}` +
           (r.nightHours >= 0.5 ? ` · ${Math.round(r.nightHours)} h nachts` : '') +
           (missing && r.gpxDays ? ` · ${missing} ohne GPX` : '');
-        li.append(name, nm, when);
+        const chk = document.createElement('label');
+        chk.className = 'count';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = r.counted;
+        box.onchange = () => {
+          setMilesCounted(r.toernId, box.checked);
+          this.show();
+        };
+        chk.append(box, document.createTextNode(r.counted ? ' zählt im Meilenkonto' : ' zählt nicht (z. B. Test-Törn)'));
+        li.append(name, nm, when, chk);
         return li;
       }),
     );
@@ -114,7 +125,7 @@ export class MilesPanel {
       li.textContent = 'Noch keine gespeicherten Tage.';
       this.list.append(li);
     }
-    this.btn.disabled = !rows.length && !this.carryNm();
+    this.btn.disabled = !rows.some((r) => r.counted) && !this.carryNm();
   }
 
   private clearPdf(): void {
@@ -130,7 +141,7 @@ export class MilesPanel {
     try {
       const { makeMilesPdf } = await import('../miles/milesPdf');
       const year = this.selectedYear();
-      const rows = milesRows(this.data, year);
+      const rows = milesRows(this.data, year).filter((r) => r.counted);
       const lang = this.lang.value as Lang;
       const fileName = { de: 'Meilenkonto', pl: 'Konto-mil', en: 'Mileage-log' }[lang];
       this.file = await makeMilesPdf({

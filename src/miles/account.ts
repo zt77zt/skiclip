@@ -13,6 +13,8 @@ export interface MilesRow {
   hours: number;
   nightHours: number;
   yacht: string;
+  /** false: vom Skipper im Meilenkonto ausgeschlossen (z. B. Test-Törn) */
+  counted: boolean;
 }
 
 export interface MilesTotals {
@@ -39,6 +41,7 @@ export function milesRows(list: { toern: Toern; days: DayFilm[] }[], year: numbe
       hours: 0,
       nightHours: 0,
       yacht: [toern.yacht?.name, toern.yacht?.type].filter(Boolean).join(', '),
+      counted: !milesOff().includes(toern.id),
     };
     for (const d of ds) {
       if (d.route) r.gpxDays++;
@@ -52,7 +55,7 @@ export function milesRows(list: { toern: Toern; days: DayFilm[] }[], year: numbe
 }
 
 export function milesTotals(rows: MilesRow[], carryNm = 0): MilesTotals {
-  return rows.reduce(
+  return rows.filter((r) => r.counted).reduce(
     (s, r) => ({ toerns: s.toerns + 1, days: s.days + r.days, nm: s.nm + r.nm, hours: s.hours + r.hours, nightHours: s.nightHours + r.nightHours }),
     { toerns: 0, days: 0, nm: carryNm, hours: 0, nightHours: 0 },
   );
@@ -62,6 +65,23 @@ export function milesYears(list: { days: DayFilm[] }[]): number[] {
   const ys = new Set<number>();
   for (const c of list) for (const d of c.days) if (/^\d{4}/.test(d.date)) ys.add(Number(d.date.slice(0, 4)));
   return [...ys].sort((a, b) => b - a);
+}
+
+/** Törns, die nicht im Meilenkonto zählen (z. B. Test-Törns), als Liste von Kennungen */
+const OFF_KEY = 'toernclip.milesOff';
+export function milesOff(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(OFF_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+export function setMilesCounted(toernId: string, counted: boolean): void {
+  const off = new Set(milesOff());
+  if (counted) off.delete(toernId);
+  else off.add(toernId);
+  localStorage.setItem(OFF_KEY, JSON.stringify([...off]));
 }
 
 export const CARRY_KEY = 'toernclip.milesCarry';
