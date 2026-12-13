@@ -99,7 +99,7 @@ export const RULES: GuideSet = {
           { t: 'Jedna ręka dla jachtu, druga dla siebie.', h: 'Na fali zawsze się trzymaj, także pod pokładem.' },
           { t: 'W nocy i przy złej pogodzie przypinamy się lifelinem.', h: 'Nikt nie wychodzi sam na pokład bez uprzedzenia.' },
           { t: 'Nigdy nie sikamy za burtę.', h: 'To jedna z najczęstszych przyczyn wypadnięcia za burtę.' },
-          { t: 'Człowiek za burtą:', h: 'głośno krzyczeć, wskazywać ręką, nie spuszczać osoby z oczu, rzucić koło ratunkowe.' },
+          { t: 'Człowiek za burtą:', h: 'zaalarmować załogę okrzykiem „Człowiek za burtą!”, wskazywać rozbitka ręką, nie tracić go z oczu, rzucić koło ratunkowe.' },
           { t: 'Nigdy nie wkładamy rąk ani nóg między jacht a keję lub sąsiedni jacht.', h: 'Odbijamy odbijaczami, nie ciałem.' },
           { t: 'Ręce precz od kabestanów i obciążonych lin.', h: 'Nigdy nie owijamy liny wokół dłoni.' },
           { t: 'Kąpiel tylko po uzgodnieniu:', h: 'silnik wyłączony, drabinka opuszczona, jedna osoba zostaje na pokładzie, za rufą w wodzie wisi lina z odbijaczem.' },
