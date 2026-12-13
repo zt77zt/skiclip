@@ -53,8 +53,11 @@ describe('Ski-Auswertung der Test-GPX', () => {
     expect(s.eleMax).toBe(3268);
   });
 
-  it('kurze Aufnahme der Ski-App ohne Bewegung: keine Abfahrt, kein Tempo', () => {
-    const s = load('piste-pole-kurz.gpx').ski!;
+  it('kurze Aufnahme im Stand (GPS-Zittern): keine Abfahrt, kein Tempo', () => {
+    const pts = Array.from({ length: 20 }, (_, i) =>
+      `<trkpt lat="${46.5 + (i % 3) * 0.000002}" lon="${7.9 - (i % 2) * 0.000003}"><ele>${1800 + (i % 4) * 0.4}</ele>` +
+      `<time>2026-01-05T10:00:${String(i).padStart(2, '0')}Z</time></trkpt>`);
+    const s = buildRoute(parseGpx(`<gpx><trk><trkseg>${pts.join('')}</trkseg></trk></gpx>`)[0]).ski!;
     expect(s.runs).toBe(0);
     expect(s.descentM).toBeLessThan(5);
     expect(s.maxKmh).toBeNull();
