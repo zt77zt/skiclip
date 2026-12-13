@@ -103,3 +103,7 @@ Deployment: `.github/workflows/pages.yml` baut bei jedem Push auf `main` und ver
 - Crewmitglied hat zusätzlich `first`, `last`, `phone`, `email`, `birth`, `nationality`, `doc`. Diese Angaben bleiben auf dem Gerät, nie im Film, nie an die KI.
 - 💬 WhatsApp pro Person über `https://wa.me/<Nummer>` (ohne gespeicherten Kontakt); Nummern ohne + bekommen die Ländervorwahl aus den Skipper-Einstellungen (Standard 49).
 - Crewliste-PDF (`src/certificate/crewList.ts`, `src/ui/crewListPanel.ts`): A4 quer, Anlass Crewliste/Einklarieren/Ausklarieren, Yacht, Hafen, Datum, Skipper + Crew mit Geburtsdatum, Nationalität, Ausweis, Unterschrift; Spaltenköpfe zweisprachig mit Englisch.
+
+## Story-Bild pro Tag
+
+In „Heute“ unter der Vorschau: „📸 Story-Bild erstellen“ macht ohne Video ein Hochformat-Bild (1080 × 1920, JPEG) für WhatsApp-Status oder Instagram. Foto vollflächig, oben Datum, „Tag N“ und Start → Ziel, unten Routen-Kärtchen mit Strecke, Zeit, Ø Tempo und Wetter. Mit ◀ ▶ eine andere Aufnahme wählen; bei Clips das Bild aus der Clipmitte. Speichern oder direkt teilen. Sprache = Filmsprache des Törns.
