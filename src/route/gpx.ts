@@ -94,9 +94,9 @@ function speedStats(points: GeoPoint[]): { movingSec: number | null; maxKn: numb
     if (kn > 1) moving += dt;
   });
   let max = 0;
-  // über 40 kn ist für ein Segelboot ein Messfehler
+  // über 70 kn (ca. 130 km/h) ist auch auf Ski ein Messfehler
   walk(15, (kn, dt) => {
-    if (kn < 40 && dt >= 10) max = Math.max(max, kn);
+    if (kn < 70 && dt >= 10) max = Math.max(max, kn);
   });
   return { movingSec: moving, maxKn: max > 0 ? max : null };
 }
@@ -281,8 +281,9 @@ export function mergeRoutes(routes: RouteData[]): { route: RouteData; dayEnds: n
   };
 }
 
+/** Strecke für die Oberfläche in Kilometern (intern bis Schritt 2 noch Seemeilen). */
 export function formatNm(nm: number): string {
-  return `${nm.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} sm`;
+  return `${(nm * 1.852).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 
 export function formatDurationHm(sec: number): string {

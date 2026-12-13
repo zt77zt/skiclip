@@ -2,7 +2,7 @@ import { getTransition, STYLES, TRANSITIONS, transitionSeconds, type StyleId } f
 import { emptyPlan, ensureCuts, reroll, type TransitionPlan } from '../transitions/plan';
 import type { SceneCut } from '../render/scene';
 
-const KEY_PREFIX = 'toernclip.transitions.';
+const KEY_PREFIX = 'skiclip.transitions.';
 
 /**
  * Bedienfeld für die Übergänge: Stil, Neu würfeln, Auswahl pro Schnitt.
@@ -75,7 +75,7 @@ export class TransitionsPanel {
     this.update({ ...this.plan, cuts });
   }
 
-  /** Name des eingestellten Stils, z. B. „Maritim“. */
+  /** Name des eingestellten Stils, z. B. „Ruhig“. */
   styleName(): string {
     return STYLES.find((s) => s.id === this.plan.style)?.name ?? 'Gemischt';
   }
@@ -135,16 +135,16 @@ export class TransitionsPanel {
 
         const sel = document.createElement('select');
         sel.disabled = this.disabled;
-        for (const cat of ['klassisch', 'maritim', 'wow', 'kunst'] as const) {
+        for (const cat of ['klassisch', 'winter', 'wow', 'kunst'] as const) {
           const group = document.createElement('optgroup');
-          group.label = cat === 'klassisch' ? 'Klassisch' : cat === 'maritim' ? 'Maritim' : cat === 'wow' ? 'Wow-Effekte' : 'Künstlerisch';
+          group.label = cat === 'klassisch' ? 'Klassisch' : cat === 'winter' ? 'Winter' : cat === 'wow' ? 'Wow-Effekte' : 'Künstlerisch';
           for (const t of TRANSITIONS.filter((x) => x.category === cat)) {
             const o = document.createElement('option');
             o.value = t.id;
             o.textContent = t.name;
             group.append(o);
           }
-          sel.append(group);
+          if (group.children.length) sel.append(group);
         }
         sel.value = getTransition(cut?.id ?? 'fade').id;
         sel.onchange = () => {

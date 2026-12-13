@@ -1,22 +1,17 @@
-import type { DayLog } from '../logbook/dayLog';
 import { VIDEO } from '../config';
 import { drawLogo, LOGO_ASPECT } from '../brand/logo';
 import { font, fitText } from './text';
 import { smooth } from './timeline';
 import { FilmText } from '../i18n';
-import type { Weather } from '../weather';
 
 export interface DayInfo {
   /** ISO-Datum JJJJ-MM-TT oder leer. */
   date: string;
-  start: string;
-  dest: string;
-  bay: string;
+  /** Skigebiet, z. B. „Kronplatz“ */
+  area: string;
+  /** Highlight des Tages (Gipfel, Hütte, Abfahrt), optional */
+  highlight: string;
   dayText: string;
-  /** Wind und Wetter (optional) */
-  weather?: Weather;
-  /** Logbuch-Pflichtangaben (optional) */
-  log?: DayLog;
 }
 
 const ACCENT = '#ffb547';
@@ -29,11 +24,9 @@ export function formatDateDe(iso: string): string {
   return new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(d);
 }
 
+/** Überschrift des Tages: das Skigebiet */
 export function routeLabel(info: DayInfo): string {
-  const s = info.start.trim();
-  const z = info.dest.trim();
-  if (s && z) return `${s} → ${z}`;
-  return s || z;
+  return info.area.trim();
 }
 
 export function hasTitle(info: DayInfo): boolean {
@@ -41,39 +34,60 @@ export function hasTitle(info: DayInfo): boolean {
 }
 
 export function hasEnd(info: DayInfo): boolean {
-  return Boolean(info.bay.trim() || info.dayText.trim());
+  return Boolean(info.highlight.trim() || info.dayText.trim());
 }
 
 export const TITLE_SEC = 3.5;
 
 /** Schlussbild-Dauer nach Textlänge: etwa 18 Zeichen pro Sekunde Lesezeit, 4 bis 12 s. */
 export function endSeconds(info: DayInfo): number {
-  const chars = info.bay.trim().length + info.dayText.trim().length;
+  const chars = info.highlight.trim().length + info.dayText.trim().length;
   return Math.min(12, Math.max(4, 2.5 + chars / 18));
 }
 
-/** Schlichter maritimer Hintergrund: Verlauf und langsam laufende Wellenlinien. */
+/** Schlichter Winter-Hintergrund: Nachthimmel-Verlauf, Bergsilhouetten und leise fallender Schnee. */
 export function drawCardBackground(ctx: CanvasRenderingContext2D, t: number): void {
   const W = VIDEO.width;
   const H = VIDEO.height;
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0d2a45');
-  g.addColorStop(1, '#06121f');
+  g.addColorStop(0, '#0e2440');
+  g.addColorStop(0.65, '#1b3a5c');
+  g.addColorStop(1, '#0a1a2e');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.save();
-  ctx.lineWidth = 3;
-  for (let k = 0; k < 6; k++) {
-    const baseY = H * 0.74 + k * 46;
-    ctx.strokeStyle = `rgba(169, 189, 208, ${0.05 + k * 0.018})`;
+  // zwei Bergketten, hinten blasser, vorne mit Schneefläche
+  const ridge = (baseY: number, amp: number, seed: number, fill: string) => {
     ctx.beginPath();
-    for (let x = -20; x <= W + 20; x += 20) {
-      const y = baseY + Math.sin(x / 140 + t * 0.9 + k * 0.7) * (10 + k * 2);
-      if (x === -20) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 30) {
+      const y = baseY - amp * (0.55 * Math.abs(Math.sin(x / 210 + seed)) + 0.3 * Math.abs(Math.sin(x / 97 + seed * 2.3)) + 0.15 * Math.sin(x / 41 + seed));
+      ctx.lineTo(x, y);
     }
-    ctx.stroke();
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  };
+  ridge(H * 0.8, 260, 1.3, 'rgba(169, 199, 226, 0.10)');
+  ridge(H * 0.88, 200, 4.1, 'rgba(214, 230, 245, 0.13)');
+
+  // Schneeflocken: fest verteilt, fallen langsam und pendeln leicht
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  for (let k = 0; k < 70; k++) {
+    const r1 = Math.sin(k * 12.9898) * 43758.5453;
+    const r2 = Math.sin(k * 78.233) * 12543.123;
+    const fx = r1 - Math.floor(r1);
+    const fy = r2 - Math.floor(r2);
+    const size = 2 + (k % 4);
+    const speed = 30 + size * 14;
+    const x = fx * W + Math.sin(t * 0.8 + k) * 14;
+    const y = (fy * H + t * speed) % H;
+    ctx.globalAlpha = 0.12 + (k % 4) * 0.06;
+    ctx.beginPath();
+    ctx.arc(x, y, size, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -146,7 +160,7 @@ export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, loca
 
 /**
  * Titelbild: kleine Zeile oben (z. B. Datum, zweisprachig zwei Zeilen),
- * große Zeile darunter (z. B. Start → Ziel oder Törnname), optional eine zweite Sprache des großen Texts.
+ * große Zeile darunter (z. B. Skigebiet oder Name des Urlaubs), optional eine zweite Sprache des großen Texts.
  */
 export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], main: string, local: number, mainSub = '', logo = false): void {
   drawCardBackground(ctx, local);
@@ -156,7 +170,7 @@ export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], mai
   if (main) blocks.push({ text: main, weight: 800, maxSize: 110, minSize: 64, maxLines: 4, color: '#ffffff', lineH: 1.15, gap: 40, delay: 0.6 });
   if (mainSub) blocks.push({ text: mainSub, weight: 600, maxSize: 64, minSize: 44, maxLines: 3, color: MUTED, lineH: 1.15, gap: 18, delay: 0.8 });
   drawBlocks(ctx, blocks, VIDEO.height * 0.42, 140, local);
-  // Gesamtfilm: Logo des Skippers klein unten in der Mitte, sanft eingeblendet
+  // Gesamtfilm: eigenes Logo klein unten in der Mitte, sanft eingeblendet
   if (logo) {
     const lw = 220;
     drawLogo(ctx, true, (VIDEO.width - lw) / 2, VIDEO.height - 200 - lw / LOGO_ASPECT, lw, 0.9 * smooth((local - 0.9) / 0.8));
@@ -167,18 +181,18 @@ export function drawEndCard(ctx: CanvasRenderingContext2D, info: DayInfo, local:
   const W = VIDEO.width;
   const H = VIDEO.height;
   drawCardBackground(ctx, local);
-  const bay = ft.own(info.bay);
+  const hl = ft.own(info.highlight);
   const text = ft.own(info.dayText);
   const blocks: Block[] = [];
-  if (bay.length) {
-    blocks.push({ text: `⚓ ${ft.line('anchorage')}`, weight: 600, maxSize: 40, minSize: 40, maxLines: 1, color: ACCENT, lineH: 1.2, gap: 0, delay: 0.3, single: true });
-    blocks.push({ text: bay[0], weight: 800, maxSize: 96, minSize: 60, maxLines: 3, color: '#ffffff', lineH: 1.15, gap: 22, delay: 0.3 });
-    if (bay[1]) blocks.push({ text: bay[1], weight: 600, maxSize: 60, minSize: 42, maxLines: 2, color: MUTED, lineH: 1.15, gap: 10, delay: 0.5 });
+  if (hl.length) {
+    blocks.push({ text: `⭐ ${ft.line('highlight')}`, weight: 600, maxSize: 40, minSize: 40, maxLines: 1, color: ACCENT, lineH: 1.2, gap: 0, delay: 0.3, single: true });
+    blocks.push({ text: hl[0], weight: 800, maxSize: 96, minSize: 60, maxLines: 3, color: '#ffffff', lineH: 1.15, gap: 22, delay: 0.3 });
+    if (hl[1]) blocks.push({ text: hl[1], weight: 600, maxSize: 60, minSize: 42, maxLines: 2, color: MUTED, lineH: 1.15, gap: 10, delay: 0.5 });
   }
   if (text.length) {
     const two = text.length === 2;
-    blocks.push({ text: text[0], weight: 400, maxSize: 50, minSize: 34, maxLines: two ? 8 : 14, color: TEXT, lineH: 1.4, gap: 56, delay: bay.length ? 0.9 : 0.3 });
-    if (text[1]) blocks.push({ text: text[1], weight: 400, maxSize: 42, minSize: 30, maxLines: 8, color: MUTED, lineH: 1.4, gap: 34, delay: bay.length ? 1.2 : 0.6, italic: true });
+    blocks.push({ text: text[0], weight: 400, maxSize: 50, minSize: 34, maxLines: two ? 8 : 14, color: TEXT, lineH: 1.4, gap: 56, delay: hl.length ? 0.9 : 0.3 });
+    if (text[1]) blocks.push({ text: text[1], weight: 400, maxSize: 42, minSize: 30, maxLines: 8, color: MUTED, lineH: 1.4, gap: 34, delay: hl.length ? 1.2 : 0.6, italic: true });
   }
   drawBlocks(ctx, blocks, H * 0.44, 140, local);
   if (contact) {

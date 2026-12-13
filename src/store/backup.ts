@@ -1,16 +1,15 @@
 /**
- * Sicherung eines Törns als ZIP-Datei (ohne Kompression, MP4 lässt sich nicht weiter packen).
- * Inhalt: toernclip.json (Törn und Tage mit Route) und videos/<datum>.mp4.
+ * Sicherung eines Urlaubs als ZIP-Datei (ohne Kompression, MP4 lässt sich nicht weiter packen).
+ * Inhalt: skiclip.json (Urlaub und Tage mit Route) und videos/<datum>.mp4.
  * Die ZIP-Datei lässt sich auch am PC öffnen, die Videos sind normale MP4s.
  *
  * Die Videos werden nie ganz in den Arbeitsspeicher geladen: die ZIP-Datei ist ein Blob aus Teilen,
  * die auf die gespeicherten Blobs verweisen, und beim Laden werden Ausschnitte (slice) der Datei gespeichert.
  */
-import { listAnchorages, listDays, putAnchorage, putToern, saveDay, updateDay, getToern, type DayFilm, type Toern } from './db';
-import type { Anchorage } from '../anchor/anchorage';
+import { listDays, putToern, saveDay, updateDay, getToern, type DayFilm, type Toern } from './db';
 
-const MANIFEST = 'toernclip.json';
-const FORMAT = 'toernclip-backup';
+const MANIFEST = 'skiclip.json';
+const FORMAT = 'skiclip-backup';
 const VERSION = 1;
 const ZIP32_MAX = 0xffffffff;
 
@@ -23,8 +22,6 @@ interface Manifest {
   createdAt: number;
   toern: Toern;
   days: ManifestDay[];
-  /** Meine Ankerplätze (alle, törnübergreifend; beim Laden gewinnt der neuere Stand) */
-  anchorages?: Anchorage[];
 }
 
 // ---- CRC-32 ----
@@ -71,11 +68,11 @@ export function safeName(s: string): string {
       .replace(/[̀-ͯ]/g, '')
       .replace(/[^A-Za-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 40) || 'toern'
+      .slice(0, 40) || 'urlaub'
   );
 }
 
-/** Erstellt die Sicherungsdatei eines Törns. onProgress bekommt 0..1. */
+/** Erstellt die Sicherungsdatei eines Urlaubs. onProgress bekommt 0..1. */
 export async function exportToern(toern: Toern, onProgress: (f: number) => void): Promise<File> {
   const days = await listDays(toern.id);
   const manifest: Manifest = {
@@ -85,14 +82,13 @@ export async function exportToern(toern: Toern, onProgress: (f: number) => void)
     toern,
     // ausgelagerte Filme haben kein Video mehr: nur ihre Angaben kommen in die Sicherung
     days: days.map(({ video: _v, id: _i, toernId: _t, ...rest }, i) => ({ ...rest, file: rest.archived ? '' : `videos/${rest.date || 'tag'}-${i + 1}.mp4` })),
-    anchorages: await listAnchorages().catch(() => []),
   };
   const entries: { name: string; data: Blob; mtime: number }[] = [
     { name: MANIFEST, data: new Blob([JSON.stringify(manifest, null, 1)], { type: 'application/json' }), mtime: Date.now() },
     ...days.flatMap((d, i) => (manifest.days[i].file ? [{ name: manifest.days[i].file, data: d.video, mtime: d.createdAt }] : [])),
   ];
   const total = entries.reduce((n, e) => n + e.data.size, 0);
-  if (total > ZIP32_MAX - 1e7) throw new Error('Der Törn ist größer als 4 GB und kann nicht in einer Datei gesichert werden.');
+  if (total > ZIP32_MAX - 1e7) throw new Error('Der Urlaub ist größer als 4 GB und kann nicht in einer Datei gesichert werden.');
 
   const enc = new TextEncoder();
   const parts: BlobPart[] = [];
@@ -146,7 +142,7 @@ export async function exportToern(toern: Toern, onProgress: (f: number) => void)
   parts.push(...central, end.buffer);
   onProgress(1);
   const stamp = new Date().toISOString().slice(0, 10);
-  return new File(parts, `toernclip-sicherung-${safeName(toern.name)}-${stamp}.zip`, { type: 'application/zip' });
+  return new File(parts, `skiclip-sicherung-${safeName(toern.name)}-${stamp}.zip`, { type: 'application/zip' });
 }
 
 interface ZipEntry {
@@ -183,7 +179,7 @@ async function readZip(file: Blob): Promise<Map<string, ZipEntry>> {
     const localOffset = cd.getUint32(p + 42, true);
     const name = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nameLen));
     p += 46 + nameLen + extraLen + commentLen;
-    if (method !== 0) continue; // nur unkomprimierte Einträge (so schreibt Törnclip)
+    if (method !== 0) continue; // nur unkomprimierte Einträge (so schreibt Skiclip)
     const lh = new DataView(await file.slice(localOffset, localOffset + 30).arrayBuffer());
     if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('Sicherungsdatei ist beschädigt.');
     const start = localOffset + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
@@ -193,15 +189,15 @@ async function readZip(file: Blob): Promise<Map<string, ZipEntry>> {
 }
 
 /**
- * Lädt eine Sicherung. Gibt es den Törn schon (gleiche Kennung), kommen die Tage dazu,
- * ein Tag mit gleichem Datum wird ersetzt. Sonst wird der Törn neu angelegt.
+ * Lädt eine Sicherung. Gibt es den Urlaub schon (gleiche Kennung), kommen die Tage dazu,
+ * ein Tag mit gleichem Datum wird ersetzt. Sonst wird der Urlaub neu angelegt.
  */
 export async function importToern(file: File, onProgress: (f: number) => void): Promise<{ toern: Toern; days: number; merged: boolean }> {
   const zip = await readZip(file);
   const m = zip.get(MANIFEST);
-  if (!m) throw new Error('Das ist keine Törnclip-Sicherung.');
+  if (!m) throw new Error('Das ist keine Skiclip-Sicherung.');
   const manifest = JSON.parse(await file.slice(m.start, m.start + m.size).text()) as Manifest;
-  if (manifest.format !== FORMAT || !manifest.toern?.id) throw new Error('Das ist keine Törnclip-Sicherung.');
+  if (manifest.format !== FORMAT || !manifest.toern?.id) throw new Error('Das ist keine Skiclip-Sicherung.');
   if (manifest.version > VERSION) throw new Error('Die Sicherung stammt aus einer neueren App-Version. Bitte die App neu laden.');
 
   const existing = await getToern(manifest.toern.id);
@@ -219,18 +215,11 @@ export async function importToern(file: File, onProgress: (f: number) => void): 
       if (!old) await saveDay({ ...rest, toernId: toern.id, video: new Blob([], { type: 'video/mp4' }), archived: true });
     } else {
       const video = file.slice(e.start, e.start + e.size, 'video/mp4');
-      // Film war ausgelagert: nur das Video zurückholen, neuere Angaben (Logbuch usw.) in der App behalten
+      // Film war ausgelagert: nur das Video zurückholen, neuere Angaben in der App behalten
       if (old?.archived) await updateDay({ ...old, video, archived: false });
       else await saveDay({ ...rest, toernId: toern.id, video });
     }
     onProgress(++n / Math.max(1, manifest.days.length));
-  }
-  if (Array.isArray(manifest.anchorages)) {
-    const have = new Map((await listAnchorages()).map((a) => [a.id, a]));
-    for (const a of manifest.anchorages) {
-      const h = have.get(a.id);
-      if (!h || (a.updatedAt ?? 0) > (h.updatedAt ?? 0)) await putAnchorage(a);
-    }
   }
   return { toern, days: n, merged: Boolean(existing) };
 }

@@ -1,13 +1,6 @@
 import type { RouteData } from '../route/gpx';
 import type { FilmLangs } from '../i18n';
-import type { Yacht } from '../certificate/certificate';
-import type { BoatKind } from '../render/boat';
-import type { Weather } from '../weather';
-import type { DayLog, EngineToern } from '../logbook/dayLog';
 import type { MapStyle } from '../render/routeCard';
-import type { CrewMember } from '../render/crewCard';
-import type { Signoff } from '../briefing/signoff';
-import type { Anchorage } from '../anchor/anchorage';
 
 /** Gespeicherter Tagesfilm. Das Video liegt als Blob in IndexedDB (auf dem Gerät, nicht im Arbeitsspeicher). */
 export interface DayFilm {
@@ -15,50 +8,38 @@ export interface DayFilm {
   toernId: string;
   /** JJJJ-MM-TT */
   date: string;
-  start: string;
-  dest: string;
-  bay: string;
+  /** Skigebiet */
+  area: string;
+  /** Highlight des Tages (Gipfel, Hütte, Abfahrt) */
+  highlight: string;
   route: RouteData | null;
   durationSec: number;
   sizeBytes: number;
   createdAt: number;
   video: Blob;
-  /** Eigene Texte des Tages (für Törnbericht und Logbuch), fehlen bei älteren Tagen */
+  /** Eigene Texte des Tages */
   dayText?: string;
   captions?: string[];
   keywords?: string;
-  /** Wind und Wetter des Tages */
-  weather?: Weather;
-  /** Logbuch-Pflichtangaben (Motor, Tanks, Batterie, Liegeplatz) */
-  log?: DayLog;
-  /** Vorschaubild der letzten Aufnahme des Tages (JPEG-data-URL), z. B. für Meine Ankerplätze */
+  /** Vorschaubild der letzten Aufnahme des Tages (JPEG-data-URL) */
   thumb?: string;
   /** Film ausgelagert: Video aus der App gelöscht (liegt nur noch in der Sicherung), alles andere bleibt */
   archived?: boolean;
 }
 
+/** Ein Urlaub (im Code noch „Toern“ genannt): mehrere Skitage, die zusammen den Gesamtfilm ergeben. */
 export interface Toern {
   id: string;
   name: string;
   createdAt: number;
-  /** Sprache(n) der Texte im Film, gilt für Tagesfilme und Gesamtfilm des Törns. */
+  /** Sprache(n) der Texte im Film, gilt für Tagesfilme und Gesamtfilm des Urlaubs. */
   langs?: FilmLangs;
-  /** Yachtdaten für den Meilennachweis */
-  yacht?: Yacht;
-  /** Boot auf der Routenkarte */
-  boat?: BoatKind;
   /** Kartenstil der Routenkarte */
   mapStyle?: MapStyle;
-  /** Crew (ohne Skipper) für Abspann und Meilennachweise */
-  crew?: CrewMember[];
-  /** Motorstunden-Zähler bei Übernahme und Rückgabe der Yacht */
-  engine?: EngineToern;
-  /** Bestätigung der Sicherheitseinweisung mit Unterschriften der Crew (nur auf dem Handy) */
-  signoff?: Signoff;
 }
 
-const DB_NAME = 'toernclip';
-const DB_VERSION = 2;
+const DB_NAME = 'skiclip';
+const DB_VERSION = 1;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -72,8 +53,6 @@ function db(): Promise<IDBDatabase> {
         const s = d.createObjectStore('days', { keyPath: 'id' });
         s.createIndex('toernId', 'toernId');
       }
-      // Version 2: Meine Ankerplätze (törnübergreifend)
-      if (!d.objectStoreNames.contains('anchorages')) d.createObjectStore('anchorages', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -94,12 +73,12 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
   );
 }
 
-/** Alle Tage aller Törns (ohne Videos zu laden, die bleiben Blobs auf dem Gerät). */
+/** Alle Tage aller Urlaube (ohne Videos zu laden, die bleiben Blobs auf dem Gerät). */
 export async function listAllDays(): Promise<DayFilm[]> {
   return tx<DayFilm[]>('days', 'readonly', (s) => s.getAll());
 }
 
-/** Filme eines Törns auslagern: nur die Videos löschen, Tage mit Route, Logbuch usw. bleiben. Gibt die frei gewordenen Bytes zurück. */
+/** Filme eines Urlaubs auslagern: nur die Videos löschen, Tage mit Route und Texten bleiben. Gibt die frei gewordenen Bytes zurück. */
 export async function archiveToernVideos(toernId: string): Promise<number> {
   let freed = 0;
   for (const d of await listDays(toernId)) {
@@ -110,14 +89,6 @@ export async function archiveToernVideos(toernId: string): Promise<number> {
   return freed;
 }
 
-export async function listAnchorages(): Promise<Anchorage[]> {
-  return tx<Anchorage[]>('anchorages', 'readonly', (s) => s.getAll());
-}
-
-export async function putAnchorage(a: Anchorage): Promise<void> {
-  await tx('anchorages', 'readwrite', (s) => s.put(a));
-}
-
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 export async function listToerns(): Promise<Toern[]> {
@@ -126,7 +97,7 @@ export async function listToerns(): Promise<Toern[]> {
 }
 
 export async function createToern(name: string, langs?: FilmLangs): Promise<Toern> {
-  const t: Toern = { id: uid(), name: name.trim() || 'Mein Törn', createdAt: Date.now(), ...(langs ? { langs } : {}) };
+  const t: Toern = { id: uid(), name: name.trim() || 'Mein Skiurlaub', createdAt: Date.now(), ...(langs ? { langs } : {}) };
   await tx('toerns', 'readwrite', (s) => s.put(t));
   return t;
 }
@@ -135,7 +106,7 @@ export async function getToern(id: string): Promise<Toern | undefined> {
   return tx<Toern | undefined>('toerns', 'readonly', (s) => s.get(id));
 }
 
-/** Törn mit vorhandener Kennung speichern (Sicherung laden). */
+/** Urlaub mit vorhandener Kennung speichern (Sicherung laden). */
 export async function putToern(t: Toern): Promise<void> {
   await tx('toerns', 'readwrite', (s) => s.put(t));
 }
@@ -149,13 +120,13 @@ export async function deleteToern(id: string): Promise<void> {
   await tx('toerns', 'readwrite', (s) => s.delete(id));
 }
 
-/** Tage eines Törns, chronologisch. */
+/** Tage eines Urlaubs, chronologisch. */
 export async function listDays(toernId: string): Promise<DayFilm[]> {
   const all = await tx<DayFilm[]>('days', 'readonly', (s) => s.index('toernId').getAll(toernId));
   return all.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 }
 
-/** Speichert einen Tagesfilm. Ein vorhandener Film mit demselben Datum im selben Törn wird ersetzt. */
+/** Speichert einen Tagesfilm. Ein vorhandener Film mit demselben Datum im selben Urlaub wird ersetzt. */
 export async function saveDay(day: Omit<DayFilm, 'id' | 'createdAt'>): Promise<{ replaced: boolean }> {
   const existing = (await listDays(day.toernId)).find((d) => d.date === day.date);
   const rec: DayFilm = { ...day, id: existing?.id ?? uid(), createdAt: Date.now() };
@@ -163,7 +134,7 @@ export async function saveDay(day: Omit<DayFilm, 'id' | 'createdAt'>): Promise<{
   return { replaced: Boolean(existing) };
 }
 
-/** Gespeicherten Tag ändern (z. B. Logbuch-Angaben nachgetragen), Film bleibt. */
+/** Gespeicherten Tag ändern, Film bleibt. */
 export async function updateDay(day: DayFilm): Promise<void> {
   await tx('days', 'readwrite', (s) => s.put(day));
 }

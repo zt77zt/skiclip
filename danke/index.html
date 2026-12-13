@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0b1f33" />
-    <title>Danke für den Törn!</title>
+    <title>Danke fürs Zuschauen!</title>
     <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
     <style>
       :root { color-scheme: dark; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
@@ -28,15 +28,14 @@
   <body>
     <main>
       <img class="logo" src="../brand/logo-white.svg" alt="" width="240" height="171" />
-      <h1 data-t="title">Danke für den Törn!</h1>
-      <p class="by" data-t="by">Euer Skipper Tomek</p>
-      <p data-t="text">Schön, dass ihr dabei wart. Wenn euch der Törn gefallen hat und ihr dem Skipper ein kleines Dankeschön geben möchtet, freue ich mich sehr. Ganz freiwillig.</p>
-      <a class="btn" href="https://paypal.me/tomzimi" rel="noopener" data-t="button">Dem Skipper ein Dankeschön geben</a>
+      <h1 data-t="title">Danke fürs Zuschauen!</h1>
+      <p class="by" data-t="by">Tomek</p>
+      <p data-t="text">Schön, dass dir der Skifilm gefallen hat. Wenn du ein kleines Dankeschön geben möchtest, freue ich mich sehr. Ganz freiwillig.</p>
+      <a class="btn" href="https://paypal.me/tomzimi" rel="noopener" data-t="button">Ein Dankeschön geben</a>
       <p class="hint" data-t="hint">Öffnet PayPal (paypal.me/tomzimi).</p>
       <div class="contact">
-        <p data-t="next">Für den nächsten Törn:</p>
+        <p data-t="next">Mehr von mir:</p>
         <a href="https://www.tomzimi.eu" rel="noopener">www.tomzimi.eu</a>
-        <a href="mailto:zt@online.de">zt@online.de</a>
       </div>
       <nav class="langs" aria-label="Sprache / Język / Language">
         <a href="?lang=de" data-lang="de">DE</a>
@@ -47,28 +46,28 @@
     <script>
       const T = {
         de: {
-          title: 'Danke für den Törn!',
-          by: 'Euer Skipper Tomek',
-          text: 'Schön, dass ihr dabei wart. Wenn euch der Törn gefallen hat und ihr dem Skipper ein kleines Dankeschön geben möchtet, freue ich mich sehr. Ganz freiwillig.',
-          button: 'Dem Skipper ein Dankeschön geben',
+          title: 'Danke fürs Zuschauen!',
+          by: 'Tomek',
+          text: 'Schön, dass dir der Skifilm gefallen hat. Wenn du ein kleines Dankeschön geben möchtest, freue ich mich sehr. Ganz freiwillig.',
+          button: 'Ein Dankeschön geben',
           hint: 'Öffnet PayPal (paypal.me/tomzimi).',
-          next: 'Für den nächsten Törn:',
+          next: 'Mehr von mir:',
         },
         pl: {
-          title: 'Dziękuję za rejs!',
-          by: 'Wasz skipper Tomek',
-          text: 'Cieszę się, że byliście ze mną. Jeśli rejs się Wam podobał i chcecie podziękować skipperowi, będzie mi bardzo miło. Oczywiście całkowicie dobrowolnie.',
-          button: 'Podziękuj skipperowi',
+          title: 'Dzięki za obejrzenie!',
+          by: 'Tomek',
+          text: 'Cieszę się, że film z nart Ci się spodobał. Jeśli chcesz podziękować, będzie mi bardzo miło. Oczywiście całkowicie dobrowolnie.',
+          button: 'Podziękuj',
           hint: 'Otwiera PayPal (paypal.me/tomzimi).',
-          next: 'Na następny rejs:',
+          next: 'Więcej ode mnie:',
         },
         en: {
-          title: 'Thanks for sailing with me!',
-          by: 'Your skipper Tomek',
-          text: 'It was great to have you on board. If you enjoyed the trip and would like to give the skipper a small thank-you, I would be delighted. Entirely voluntary.',
-          button: 'Say thank you to the skipper',
+          title: 'Thanks for watching!',
+          by: 'Tomek',
+          text: 'Glad you enjoyed the ski film. If you would like to give a small thank-you, I would be delighted. Entirely voluntary.',
+          button: 'Say thank you',
           hint: 'Opens PayPal (paypal.me/tomzimi).',
-          next: 'For the next voyage:',
+          next: 'More from me:',
         },
       };
       const param = new URLSearchParams(location.search).get('lang');

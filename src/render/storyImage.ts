@@ -1,28 +1,26 @@
 /**
  * Story-Bild pro Tag (Variante B, von Tomek gewählt): Foto vollflächig im Hochformat 1080 × 1920,
- * oben Datum und „Start → Ziel“, unten links die Route als Kärtchen, rechts daneben die Zahlen.
+ * oben Datum und Skigebiet, unten links die Route als Kärtchen, rechts daneben die Zahlen.
  * Für WhatsApp-Status und Instagram-Story. Enthält nur Orte, Zahlen und das Foto, keine GPS-Punkte.
  */
 import type { RouteData } from '../route/gpx';
 import { avgKn } from '../route/gpx';
 import type { DayInfo } from './cards';
 import { drawRouteCard, prepareRouteMap, type MapStyle } from './routeCard';
-import type { BoatKind } from './boat';
-import { FilmText, type Lang } from '../i18n';
+import { FilmText, KM_PER_NM, type Lang } from '../i18n';
 import { drawLogo } from '../brand/logo';
 import { font } from './text';
 import { coverRect } from '../media/photo';
-import { weatherLine } from '../weather';
 
 export const STORY_W = 1080;
 export const STORY_H = 1920;
 
 const ACCENT = '#ffb547';
 
-const STR: Record<Lang, { day: string; distance: string; underway: string; avg: string; top: string; wind: string }> = {
-  de: { day: 'Tag', distance: 'Strecke', underway: 'unterwegs', avg: 'Ø Tempo', top: 'max. Tempo', wind: 'Wetter' },
-  pl: { day: 'Dzień', distance: 'Dystans', underway: 'w rejsie', avg: 'śr. prędkość', top: 'maks. prędkość', wind: 'Pogoda' },
-  en: { day: 'Day', distance: 'Distance', underway: 'under way', avg: 'avg. speed', top: 'top speed', wind: 'Weather' },
+const STR: Record<Lang, { day: string; distance: string; underway: string; avg: string; top: string }> = {
+  de: { day: 'Tag', distance: 'Strecke', underway: 'unterwegs', avg: 'Ø Tempo', top: 'max. Tempo' },
+  pl: { day: 'Dzień', distance: 'Dystans', underway: 'w rejsie', avg: 'śr. prędkość', top: 'maks. prędkość' },
+  en: { day: 'Day', distance: 'Distance', underway: 'under way', avg: 'avg. speed', top: 'top speed' },
 };
 
 export interface StoryInput {
@@ -31,11 +29,10 @@ export interface StoryInput {
   info: DayInfo;
   route: RouteData | null;
   mapStyle: MapStyle;
-  boat: BoatKind;
   ft: FilmText;
-  /** „Tag 3“ im Törn, null ohne Törn */
+  /** „Tag 3“ im Urlaub, null ohne Urlaub */
   dayNo: number | null;
-  /** Fußzeile, z. B. „Amalfiküste 2026 · tomzimi.eu“ */
+  /** Fußzeile, z. B. „Dolomiten 2027 · tomzimi.eu“ */
   footer: string;
 }
 
@@ -53,7 +50,7 @@ function hm(sec: number): string {
 }
 
 /** Zahlen für die rechte Spalte (Wert, Beschriftung) */
-export function storyStats(route: RouteData | null, info: DayInfo, ft: FilmText): [string, string][] {
+export function storyStats(route: RouteData | null, _info: DayInfo, ft: FilmText): [string, string][] {
   const lang = ft.langs.primary;
   const s = STR[lang];
   const out: [string, string][] = [];
@@ -61,28 +58,24 @@ export function storyStats(route: RouteData | null, info: DayInfo, ft: FilmText)
     out.push([ft.nm(route.distanceNm), s.distance]);
     if (route.durationSec) out.push([hm(route.durationSec), s.underway]);
     const avg = avgKn(route);
-    if (avg !== null) out.push([`${num(avg, lang)} kn`, s.avg]);
+    if (avg !== null) out.push([`${num(avg * KM_PER_NM, lang)} km/h`, s.avg]);
   }
-  const wx = weatherLine(info.weather, lang);
-  if (wx) out.push([wx, s.wind]);
-  else if (route?.maxKn) out.push([`${num(route.maxKn, lang)} kn`, s.top]);
+  if (route?.maxKn) out.push([`${num(route.maxKn * KM_PER_NM, lang)} km/h`, s.top]);
   return out;
 }
 
-/** Ausschnitt der Routenkarte (wie im Film am Ende der Animation, mit Boot am Ziel) */
+/** Ausschnitt der Routenkarte (wie im Film am Ende der Animation, mit Skifahrer am Ziel) */
 async function mapInset(input: StoryInput, w: number, h: number): Promise<HTMLCanvasElement | null> {
   const route = input.route;
   if (!route || route.points.length < 2) return null;
   await prepareRouteMap(route, input.mapStyle).catch(() => false);
   const full = Object.assign(document.createElement('canvas'), { width: STORY_W, height: STORY_H });
-  const start = input.info.start.trim();
-  const dest = input.info.dest.trim() || input.info.bay.trim();
   drawRouteCard(
     full.getContext('2d')!,
     route,
     { ...input.info, dayText: '' },
     99,
-    { headline: ' ', startLabel: start, endLabel: dest, statsSub: [], boat: { kind: input.boat, view: 'top' }, mapStyle: input.mapStyle },
+    { headline: ' ', startLabel: '', endLabel: '', statsSub: [], skier: { view: 'top' }, mapStyle: input.mapStyle },
     input.ft,
   );
   // Kartenbereich der Routenkarte (ohne Kopfzeile und Zahlen) als Ausschnitt in w × h
@@ -150,10 +143,10 @@ export async function drawStory(input: StoryInput): Promise<HTMLCanvasElement> {
     y += 52;
   }
 
-  // Titel: Start / → Ziel in zwei Zeilen (eine Zeile, wenn es nur einen Ort gibt)
-  const start = input.info.start.trim();
-  const dest = input.info.dest.trim() || input.info.bay.trim();
-  const lines = start && dest && start !== dest ? [start, `→ ${dest}`] : [start || dest].filter(Boolean);
+  // Titel: Skigebiet, darunter klein das Highlight
+  const area = input.info.area.trim();
+  const hl = input.info.highlight.trim();
+  const lines = [area || hl].filter(Boolean);
   if (lines.length) {
     ctx.fillStyle = '#fff';
     const size = Math.min(...lines.map((l) => fitFont(ctx, l, 800, 100, 56, W - 2 * M)));
@@ -161,6 +154,11 @@ export async function drawStory(input: StoryInput): Promise<HTMLCanvasElement> {
     for (const l of lines) {
       ctx.fillText(l, M, y);
       y += size * 1.08;
+    }
+    if (area && hl) {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      fitFont(ctx, `⭐ ${hl}`, 600, 48, 32, W - 2 * M);
+      ctx.fillText(`⭐ ${hl}`, M, y + 6);
     }
   }
 
@@ -209,7 +207,7 @@ export async function drawStory(input: StoryInput): Promise<HTMLCanvasElement> {
     sy += rowH;
   }
 
-  // Fußzeile: Logo + Törn und Webseite
+  // Fußzeile: Logo + Urlaub und Webseite
   ctx.shadowColor = 'transparent';
   const lh = drawLogo(ctx, true, M, 1790, 110);
   if (input.footer) {

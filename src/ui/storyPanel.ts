@@ -96,7 +96,7 @@ export class StoryPanel {
         canvas.toBlob((b) => (b ? res(b) : rej(new Error('Bild konnte nicht erstellt werden.'))), 'image/jpeg', 0.92),
       );
       const date = /^\d{4}-\d{2}-\d{2}$/.test(this.host.input().info.date) ? this.host.input().info.date : 'tag';
-      this.setFile(new File([blob], `toernclip-story-${date}.jpg`, { type: 'image/jpeg' }));
+      this.setFile(new File([blob], `skiclip-story-${date}.jpg`, { type: 'image/jpeg' }));
       this.out.hidden = false;
       this.which.textContent = `${src.kind === 'photo' ? 'Foto' : 'Clip'} ${this.index + 1} von ${sources.length}`;
       this.prev.hidden = this.next.hidden = sources.length < 2;

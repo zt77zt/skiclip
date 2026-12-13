@@ -27,7 +27,7 @@ export interface AiSettings {
   perToern: Record<string, number>;
 }
 
-const KEY = 'toernclip.ai';
+const KEY = 'skiclip.ai';
 
 export function loadAiSettings(): AiSettings {
   try {

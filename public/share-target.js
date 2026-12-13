@@ -1,7 +1,7 @@
 /*
- * Törnclip: Teilen aus der Galerie (Web Share Target).
+ * Skiclip: Teilen aus der Galerie (Web Share Target).
  * Wird vom generierten Service Worker per importScripts geladen.
- * Geteilte Dateien landen im Cache "toernclip-share" (Eingangskorb) und bleiben dort,
+ * Geteilte Dateien landen im Cache "skiclip-share" (Eingangskorb) und bleiben dort,
  * bis sie in der App entfernt werden oder „Neuer Tag“ gedrückt wird.
  */
 self.addEventListener('fetch', (event) => {
@@ -15,7 +15,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const form = await req.formData();
         const files = form.getAll('media').filter((f) => typeof f === 'object' && 'name' in f);
-        const cache = await caches.open('toernclip-share');
+        const cache = await caches.open('skiclip-share');
         let i = 0;
         for (const f of files) {
           const key = new URL(`__share/${stamp}-${String(i++).padStart(3, '0')}`, self.registration.scope).href;

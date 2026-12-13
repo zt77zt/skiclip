@@ -1,7 +1,7 @@
 /**
  * Sprache der Texte im Film (nicht der App-Oberfläche, die bleibt Deutsch).
  * Eine Hauptsprache und optional eine zweite Sprache, die kleiner darunter steht.
- * Eigene Texte werden zweisprachig mit „/“ getrennt: „Traumbucht / Wymarzona zatoka“.
+ * Eigene Texte werden zweisprachig mit „/“ getrennt: „Traumabfahrt / Wymarzony zjazd“.
  */
 export type Lang = 'de' | 'pl' | 'en';
 
@@ -13,59 +13,53 @@ export interface FilmLangs {
 export const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', pl: 'Polski', en: 'English' };
 export const DEFAULT_LANGS: FilmLangs = { primary: 'de', second: null };
 
+/** Umrechnung, solange die GPX-Auswertung noch Seemeilen und Knoten liefert (bis Schritt 2). */
+export const KM_PER_NM = 1.852;
+
 const LOCALE: Record<Lang, string> = { de: 'de-DE', pl: 'pl-PL', en: 'en-GB' };
 
 const STR = {
   de: {
-    anchorage: 'Ankerplatz',
-    crew: 'Crew',
+    highlight: 'Highlight des Tages',
     routeOfDay: 'Route des Tages',
     underway: (d: string) => `${d} unterwegs`,
-    ourVoyage: 'Unser Törn',
-    daysAtSea: (n: number) => `${n} ${n === 1 ? 'Tag' : 'Tage'} auf See`,
-    thanks: 'Danke für den Törn!',
-    skipper: (name: string) => `Euer Skipper ${name}`,
-    qr: 'Dem Skipper ein Dankeschön geben',
-    map: 'Karte: © OpenStreetMap-Mitwirkende',
-    nm: 'sm',
+    ourVoyage: 'Unser Skiurlaub',
+    daysAtSea: (n: number) => `${n} ${n === 1 ? 'Skitag' : 'Skitage'}`,
+    thanks: 'Danke fürs Zuschauen!',
+    by: (name: string) => `Film: ${name}`,
+    qr: 'Ein Dankeschön geben',
     avg: 'Ø',
     max: 'max.',
-    shareTitle: (t: string) => `${t} – unser Törnfilm ⛵`,
-    shareThanks: (url: string) => `Danke für den Törn! Wer dem Skipper ein Dankeschön geben mag: ${url}`,
+    shareTitle: (t: string) => `${t} – unser Skifilm ⛷️`,
+    shareThanks: (url: string) => `Danke fürs Anschauen! Wer ein Dankeschön geben mag: ${url}`,
   },
   pl: {
-    anchorage: 'Kotwicowisko',
-    crew: 'Załoga',
+    highlight: 'Hit dnia',
     routeOfDay: 'Trasa dnia',
-    underway: (d: string) => `${d} w rejsie`,
-    ourVoyage: 'Nasz rejs',
-    daysAtSea: (n: number) => `${n} ${n === 1 ? 'dzień' : 'dni'} na morzu`,
-    thanks: 'Dziękuję za rejs!',
-    skipper: (name: string) => `Wasz skipper ${name}`,
-    qr: 'Podziękuj skipperowi',
-    map: 'Mapa: © współtwórcy OpenStreetMap',
-    nm: 'Mm',
+    underway: (d: string) => `${d} w drodze`,
+    ourVoyage: 'Nasz wyjazd na narty',
+    daysAtSea: (n: number) => `${n} ${n === 1 ? 'dzień' : 'dni'} na nartach`,
+    thanks: 'Dzięki za obejrzenie!',
+    by: (name: string) => `Film: ${name}`,
+    qr: 'Podziękuj',
     avg: 'śr.',
     max: 'maks.',
-    shareTitle: (t: string) => `${t} – nasz film z rejsu ⛵`,
-    shareThanks: (url: string) => `Dziękuję za rejs! Kto chce podziękować skipperowi: ${url}`,
+    shareTitle: (t: string) => `${t} – nasz film z nart ⛷️`,
+    shareThanks: (url: string) => `Dzięki za obejrzenie! Kto chce podziękować: ${url}`,
   },
   en: {
-    anchorage: 'Anchorage',
-    crew: 'Crew',
+    highlight: 'Highlight of the day',
     routeOfDay: 'Route of the day',
-    underway: (d: string) => `${d} under way`,
-    ourVoyage: 'Our voyage',
-    daysAtSea: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} at sea`,
-    thanks: 'Thanks for sailing with me!',
-    skipper: (name: string) => `Your skipper ${name}`,
-    qr: 'Say thank you to the skipper',
-    map: 'Map: © OpenStreetMap contributors',
-    nm: 'nm',
+    underway: (d: string) => `${d} on the move`,
+    ourVoyage: 'Our ski trip',
+    daysAtSea: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} on skis`,
+    thanks: 'Thanks for watching!',
+    by: (name: string) => `Film by ${name}`,
+    qr: 'Say thank you',
     avg: 'avg.',
     max: 'max.',
-    shareTitle: (t: string) => `${t} – our sailing film ⛵`,
-    shareThanks: (url: string) => `Thanks for sailing with me! If you'd like to thank the skipper: ${url}`,
+    shareTitle: (t: string) => `${t} – our ski film ⛷️`,
+    shareThanks: (url: string) => `Thanks for watching! If you'd like to say thank you: ${url}`,
   },
 };
 
@@ -105,7 +99,7 @@ export class FilmText {
     });
   }
 
-  /** Kurze Texte in einer Zeile: „Ankerplatz · Kotwicowisko“. */
+  /** Kurze Texte in einer Zeile: „Highlight des Tages · Hit dnia“. */
   line<K extends keyof Strings>(key: K, ...args: Strings[K] extends (...a: infer A) => string ? A : []): string {
     return this.t(key, ...args).join(' · ');
   }
@@ -130,16 +124,16 @@ export class FilmText {
     });
   }
 
-  /** Seemeilen in der Hauptsprache: „32,7 sm“, „32,7 Mm“, „32.7 nm“ */
+  /** Strecke (intern noch in Seemeilen gespeichert) als Kilometer: „32,7 km“ */
   nm(n: number): string {
     const l = this.langs.primary;
-    return `${n.toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${STR[l].nm}`;
+    return `${(n * KM_PER_NM).toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
   }
 
-  /** „Ø 4,8 kn · max. 7,2 kn“ in der Hauptsprache; leer ohne Werte. */
+  /** „Ø 24,8 km/h · max. 67,2 km/h“ in der Hauptsprache (Eingabe in Knoten); leer ohne Werte. */
   speeds(avg: number | null, max: number | null): string {
     const l = this.langs.primary;
-    const f = (n: number) => `${n.toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kn`;
+    const f = (n: number) => `${(n * KM_PER_NM).toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/h`;
     const out: string[] = [];
     if (avg !== null) out.push(`${STR[l].avg} ${f(avg)}`);
     if (max !== null) out.push(`${STR[l].max} ${f(max)}`);
@@ -174,7 +168,7 @@ export class FilmText {
   }
 }
 
-const DEFAULT_KEY = 'toernclip.filmLangs';
+const DEFAULT_KEY = 'skiclip.filmLangs';
 
 export function loadDefaultLangs(): FilmLangs {
   try {

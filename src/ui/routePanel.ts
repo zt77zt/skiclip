@@ -1,7 +1,7 @@
 import { buildRoute, formatDurationHm, formatNm, parseGpx, type GpxDay, type RouteData } from '../route/gpx';
 import { formatDateDe } from '../render/cards';
 
-const KEY = 'toernclip.route';
+const KEY = 'skiclip.route';
 
 /** GPX laden, Tag wählen, Vorschau. Die gewählte Route bleibt auf dem Gerät gespeichert. */
 export class RoutePanel {
