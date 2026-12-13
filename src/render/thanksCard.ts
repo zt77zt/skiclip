@@ -1,6 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { VIDEO } from '../config';
-import { contactLine, type SkipperSettings } from '../skipper';
+import { contactLine, type OwnerSettings } from '../owner';
 import { drawCardBackground } from './cards';
 import { fitText, font } from './text';
 import { smooth } from './timeline';
@@ -23,7 +23,7 @@ function qrFor(url: string): ReturnType<typeof qrcode> {
 }
 
 /** Abspann des Gesamtfilms: Dank, QR-Code zur Dankeseite, Kontakt. Der QR-Code steht ruhig, damit man ihn scannen kann. */
-export function drawThanksCard(ctx: CanvasRenderingContext2D, s: SkipperSettings, local: number, ft: FilmText = new FilmText()): void {
+export function drawThanksCard(ctx: CanvasRenderingContext2D, s: OwnerSettings, local: number, ft: FilmText = new FilmText()): void {
   const W = VIDEO.width;
   drawCardBackground(ctx, local);
   const base = ctx.globalAlpha;
@@ -58,7 +58,7 @@ export function drawThanksCard(ctx: CanvasRenderingContext2D, s: SkipperSettings
   }
   ctx.font = font(600, 50);
   ctx.fillStyle = '#ffb547';
-  ctx.fillText(ft.line('skipper', s.name.trim()).trim(), W / 2, y + 26, W - 100);
+  ctx.fillText(s.name.trim() ? ft.line('by', s.name.trim()) : '', W / 2, y + 26, W - 100);
 
   const url = thanksUrlFor(s.thanksUrl, ft.pageLang);
   if (url) {

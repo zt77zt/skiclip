@@ -3,7 +3,6 @@
  * Blau für helle Flächen, weiß für dunkle. Die SVGs liegen in public/brand (offline im Cache).
  * Zeichnen geht synchron, darum beim Start preloadLogos() aufrufen.
  */
-import { loadSkipper } from '../skipper';
 
 /** Seitenverhältnis des zugeschnittenen Logos (viewBox 295 × 210) */
 export const LOGO_ASPECT = 295 / 210;
@@ -49,43 +48,4 @@ export function drawLogo(ctx: CanvasRenderingContext2D, white: boolean, x: numbe
   ctx.drawImage(img, x, y, w, h);
   ctx.globalAlpha = a;
   return h;
-}
-
-/** „Erstellt mit Törnclip · © 2026 Tomasz Ziemiakowski · www.tomzimi.eu“ */
-export function ownerLine(foot: string, name?: string, website?: string): string {
-  const sk = loadSkipper();
-  const who = (name ?? (sk.fullName.trim() || sk.name.trim())).trim();
-  const web = (website ?? sk.website).trim();
-  const owner = [who && `© ${new Date().getFullYear()} ${who}`, web].filter(Boolean).join(' · ');
-  return [foot.replace(/\.$/, ''), owner].filter(Boolean).join(' · ');
-}
-
-/**
- * Fußzeile für PDF-Seiten: Linie, kleines Logo, Herkunftszeile links, rechts z. B. die Seitenzahl.
- * lineY = Höhe der Trennlinie; Text steht 20 px darunter (textBaseline 'top').
- */
-export function drawPdfFooter(
-  ctx: CanvasRenderingContext2D,
-  o: { left: number; right: number; lineY: number; text: string; rightText?: string; font: string; color: string; line: string },
-): void {
-  ctx.save();
-  ctx.textBaseline = 'top';
-  ctx.strokeStyle = o.line;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(o.left, o.lineY);
-  ctx.lineTo(o.right, o.lineY);
-  ctx.stroke();
-  const lw = 64;
-  const lh = drawLogo(ctx, false, o.left, o.lineY + 12, lw);
-  const tx = o.left + (lh ? lw + 16 : 0);
-  ctx.font = o.font;
-  ctx.fillStyle = o.color;
-  ctx.textAlign = 'left';
-  ctx.fillText(o.text, tx, o.lineY + 20, o.right - tx - 240);
-  if (o.rightText) {
-    ctx.textAlign = 'right';
-    ctx.fillText(o.rightText, o.right, o.lineY + 20);
-  }
-  ctx.restore();
 }

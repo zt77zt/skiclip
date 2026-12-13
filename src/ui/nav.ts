@@ -1,15 +1,15 @@
 /**
- * Navigation: Leiste unten mit vier Bereichen (Heute, Törn, Crew, Mehr), Unterseiten (Panels)
+ * Navigation: Leiste unten mit drei Bereichen (Heute, Urlaub, Mehr), Unterseiten (Panels)
  * per Kachel, Schritt-Kacheln im Bereich Heute und schwebender Knopf „Film erstellen“.
  *
  * Panels sind <details class="panel">: geöffnet = sichtbar. So feuern die vorhandenen
- * toggle-Handler der Panels (Meilenkonto, Briefing, KI-Texte) wie vorher beim Aufklappen.
+ * toggle-Handler der Panels (z. B. Sicherung) wie vorher beim Aufklappen.
  *
  * Zurück-Taste (Android): Unterseite → Bereich → Heute → App verlassen.
  */
-export type Tab = 'heute' | 'toern' | 'crew' | 'mehr';
-const TABS: Tab[] = ['heute', 'toern', 'crew', 'mehr'];
-const TITLES: Record<Tab, string> = { heute: 'Törnclip', toern: 'Törn', crew: 'Crew', mehr: 'Mehr' };
+export type Tab = 'heute' | 'toern' | 'mehr';
+const TABS: Tab[] = ['heute', 'toern', 'mehr'];
+const TITLES: Record<Tab, string> = { heute: 'Skiclip', toern: 'Urlaub', mehr: 'Mehr' };
 
 interface NavState {
   tab: Tab;
@@ -41,7 +41,7 @@ function updateHeader(): void {
   title.textContent = state.tab === 'toern' && name ? name : TITLES[state.tab];
   const chip = $<HTMLButtonElement>('#toern-chip');
   chip.hidden = !name || state.tab === 'toern' || state.tab === 'mehr';
-  chip.textContent = `⛵ ${name}`;
+  chip.textContent = `⛷️ ${name}`;
 }
 
 /** Zustand anzeigen (ohne Verlauf zu ändern). */
@@ -59,11 +59,6 @@ function apply(next: NavState): void {
   for (const p of $$<HTMLDetailsElement>('details.panel', v)) {
     const open = p.id === next.panel;
     if (p.open !== open) p.open = open;
-  }
-  // Meilenkonto bei jedem Öffnen von „Mehr“ neu rechnen
-  if (next.tab === 'mehr' && prev.tab !== 'mehr') {
-    const miles = document.getElementById('miles-card');
-    miles?.dispatchEvent(new Event('toggle'));
   }
   updateHeader();
   updateFab();
@@ -105,7 +100,7 @@ export function openPanel(id: string): void {
   apply(s);
 }
 
-/** Weitere Ebene innerhalb einer Unterseite (z. B. Steckbrief eines Ankerplatzes); die Zurück-Taste kehrt zurück. */
+/** Weitere Ebene innerhalb einer Unterseite; die Zurück-Taste kehrt zurück. */
 export function pushSub(extra: Record<string, unknown>): void {
   const s = { tab: state.tab, panel: state.panel, depth: state.depth + 1, ...extra };
   history.pushState(s, '');
@@ -113,7 +108,7 @@ export function pushSub(extra: Record<string, unknown>): void {
   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 }
 
-/** Unterseite in einem anderen Bereich öffnen (z. B. aus Heute in Mehr → Ankerplätze) */
+/** Unterseite in einem anderen Bereich öffnen (z. B. aus Heute in Mehr → KI-Helfer) */
 export function openPanelIn(tab: Tab, id: string, then?: () => void): void {
   if (state.tab === tab && state.panel === id) {
     then?.();
@@ -127,7 +122,7 @@ export function openPanelIn(tab: Tab, id: string, then?: () => void): void {
   }, 60);
 }
 
-/** Ergebnis-Karte (Video) dort zeigen, wo sie hingehört: Tagesfilm in Heute, sonst im Törn. */
+/** Ergebnis-Karte (Video) dort zeigen, wo sie hingehört: Tagesfilm in Heute, sonst im Urlaub. */
 export function placeResult(where: 'heute' | 'toern'): void {
   const card = document.getElementById('result-card');
   const slot = document.getElementById(where === 'heute' ? 'heute-result-slot' : 'toern-result-slot');
@@ -140,7 +135,7 @@ export function placeResult(where: 'heute' | 'toern'): void {
 function stepState(): { day: boolean; media: number; cuts: number; film: boolean } {
   const val = (id: string) => (document.getElementById(id) as HTMLInputElement | null)?.value.trim() ?? '';
   return {
-    day: !!(val('day-date') && val('day-start') && val('day-dest')),
+    day: !!(val('day-date') && val('day-area')),
     media: document.querySelectorAll('#photo-list > li').length,
     cuts: document.querySelectorAll('#cut-list > li').length,
     film: (() => {
@@ -163,7 +158,7 @@ function updateSteps(): void {
   set('sec-render', s.film, s.film ? '✓' : '▶');
   const n = document.querySelectorAll('#toern-days > li').length;
   const sub = document.getElementById('gesamt-sub');
-  if (sub) sub.textContent = n ? `${n} ${n === 1 ? 'Tagesfilm' : 'Tagesfilme'} · mit Gesamtroute, Crew, Musik und Abspann` : 'Noch keine Tagesfilme in diesem Törn';
+  if (sub) sub.textContent = n ? `${n} ${n === 1 ? 'Tagesfilm' : 'Tagesfilme'} · mit Gesamtroute, Musik und Abspann` : 'Noch keine Tagesfilme in diesem Urlaub';
 }
 
 let renderVisible = false;
@@ -220,7 +215,7 @@ export function initNav(): void {
     }
   });
   // Summary der Panels nicht als Klappschalter benutzen
-  for (const p of $$<HTMLDetailsElement>('details.panel, #miles-card')) {
+  for (const p of $$<HTMLDetailsElement>('details.panel')) {
     $('summary', p)?.addEventListener('click', (e) => e.preventDefault());
   }
   $<HTMLButtonElement>('#toern-chip').onclick = () => openTab('toern');

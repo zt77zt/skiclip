@@ -1,5 +1,4 @@
 import type { DayVariant } from '../ai/dayTexts';
-import { weatherForAi } from '../weather';
 import { aiAvailable, AiError, formatCost, imagePart, loadAiSettings, saveAiSettings, TONES, type ImagePart, type Tone } from '../ai/haiku';
 import type { FilmLangs } from '../i18n';
 import type { DayInfo } from '../render/cards';
@@ -77,8 +76,8 @@ export class AiPanel {
       s.tone = this.tone.value as Tone;
       saveAiSettings(s);
     };
-    this.keywords.value = localStorage.getItem('toernclip.ai.keywords') ?? '';
-    this.keywords.oninput = () => localStorage.setItem('toernclip.ai.keywords', this.keywords.value);
+    this.keywords.value = localStorage.getItem('skiclip.ai.keywords') ?? '';
+    this.keywords.oninput = () => localStorage.setItem('skiclip.ai.keywords', this.keywords.value);
 
     this.keyInput.value = loadAiSettings().key;
     this.keyInput.onchange = () => {
@@ -87,7 +86,7 @@ export class AiPanel {
       saveAiSettings(s);
       this.settingsStatus.textContent = s.key ? 'Gespeichert. Tippe auf „Verbindung testen“.' : '';
       this.refresh();
-      window.dispatchEvent(new Event('toernclip-ai'));
+      window.dispatchEvent(new Event('skiclip-ai'));
     };
     this.clearBtn.onclick = () => {
       const s = loadAiSettings();
@@ -96,7 +95,7 @@ export class AiPanel {
       this.keyInput.value = '';
       this.settingsStatus.textContent = 'Schlüssel gelöscht. Der KI-Helfer ist aus.';
       this.refresh();
-      window.dispatchEvent(new Event('toernclip-ai'));
+      window.dispatchEvent(new Event('skiclip-ai'));
     };
     this.testBtn.onclick = () => void this.test();
     this.suggestBtn.onclick = () => void this.suggest();
@@ -119,7 +118,7 @@ export class AiPanel {
   reset(): void {
     this.clearPicks();
     this.keywords.value = '';
-    localStorage.removeItem('toernclip.ai.keywords');
+    localStorage.removeItem('skiclip.ai.keywords');
     this.variantsBox.replaceChildren();
     this.undo = null;
     this.undoBtn.hidden = true;
@@ -145,12 +144,12 @@ export class AiPanel {
     this.transBtn.disabled = busy || offline || this.host.filmElements().length < 2;
     this.translateBtn.disabled = busy || offline;
     const d = this.host.day();
-    this.factBtn.disabled = busy || offline || !(d.bay.trim() || d.dest.trim());
+    this.factBtn.disabled = busy || offline || !(d.highlight.trim() || d.area.trim());
     if (offline && on && !this.working) this.show('Offline: Der KI-Helfer braucht Internet, alles andere geht weiter.');
     const s = loadAiSettings();
     const id = this.host.toernId();
     this.costLine.textContent =
-      `Bisher verbraucht: ${formatCost(s.spentUsd)}` + (id && s.perToern[id] ? `, davon in diesem Törn ${formatCost(s.perToern[id])}` : '') + '.';
+      `Bisher verbraucht: ${formatCost(s.spentUsd)}` + (id && s.perToern[id] ? `, davon in diesem Urlaub ${formatCost(s.perToern[id])}` : '') + '.';
   }
 
   private show(text: string, error = false): void {
@@ -230,15 +229,15 @@ export class AiPanel {
     const r = this.host.route();
     return {
       date: d.date,
-      start: d.start.trim(),
-      dest: d.dest.trim(),
-      bay: d.bay.trim(),
+      // Skigebiet und Highlight; die KI-Texte werden in Schritt 6 auf Ski umgestellt
+      start: d.area.trim(),
+      dest: '',
+      bay: d.highlight.trim(),
       nm: r ? r.distanceNm : null,
       hours: r?.durationSec ? r.durationSec / 3600 : null,
       avgKn: r ? avgKn(r) : null,
       maxKn: r?.maxKn ?? null,
       nightHours: r?.nightSec ? r.nightSec / 3600 : null,
-      weather: weatherForAi(d.weather),
     };
   }
 
@@ -418,8 +417,8 @@ export class AiPanel {
   private async fact(): Promise<void> {
     await this.run('💡 Kurzinfo wird gesucht …', async () => {
       const d = this.host.day();
-      const place = d.bay.trim() || d.dest.trim();
-      const { fact, sure, costUsd } = await (await texts()).placeFact(place, d.dest.trim(), this.host.langs(), this.host.toernId());
+      const place = d.highlight.trim() || d.area.trim();
+      const { fact, sure, costUsd } = await (await texts()).placeFact(place, d.area.trim(), this.host.langs(), this.host.toernId());
       const box = document.createElement('div');
       box.className = 'ai-variant';
       const h = document.createElement('div');

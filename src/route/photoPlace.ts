@@ -45,7 +45,7 @@ export function placePhoto(route: RouteData, meta: PhotoMeta | null | undefined)
   return null;
 }
 
-export const MAP_PHOTOS_KEY = 'toernclip.mapPhotos';
+export const MAP_PHOTOS_KEY = 'skiclip.mapPhotos';
 export function mapPhotosOn(): boolean {
   return localStorage.getItem(MAP_PHOTOS_KEY) !== '0';
 }

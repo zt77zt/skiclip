@@ -18,9 +18,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
-        name: 'Törnclip',
-        short_name: 'Törnclip',
-        description: 'Aus den Aufnahmen eines Segeltags ein kurzes Video machen.',
+        name: 'Skiclip',
+        short_name: 'Skiclip',
+        description: 'Aus den Aufnahmen eines Skitags ein kurzes Video machen.',
         lang: 'de',
         start_url: './',
         scope: './',
@@ -28,7 +28,7 @@ export default defineConfig({
         orientation: 'portrait',
         background_color: '#0b1f33',
         theme_color: '#0b1f33',
-        // Fotos, Clips und GPX direkt aus der Galerie bzw. Navionics an Törnclip teilen
+        // Fotos, Clips und GPX direkt aus der Galerie bzw. der Ski-App an Skiclip teilen
         share_target: {
           action: './share-target',
           method: 'POST',
@@ -49,10 +49,10 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,tsv,bin}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,tsv}'],
         globIgnores: ['danke/**'],
         navigateFallbackDenylist: [/\/danke\//],
-        // Ortsliste und Kartendaten sollen offline verfügbar sein
+        // Ortsliste soll offline verfügbar sein
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         // Teilen aus der Galerie: POST auf ./share-target (public/share-target.js)
         importScripts: ['share-target.js'],

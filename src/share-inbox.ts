@@ -1,8 +1,8 @@
 /**
- * Eingangskorb für Dateien, die aus der Galerie (oder Navionics) an Törnclip geteilt wurden.
- * Der Service Worker (public/share-target.js) legt sie in den Cache "toernclip-share".
+ * Eingangskorb für Dateien, die aus der Galerie (oder der Ski-App) an Skiclip geteilt wurden.
+ * Der Service Worker (public/share-target.js) legt sie in den Cache "skiclip-share".
  */
-const CACHE = 'toernclip-share';
+const CACHE = 'skiclip-share';
 
 export interface SharedFile {
   key: string;

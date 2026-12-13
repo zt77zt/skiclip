@@ -26,7 +26,10 @@ async function openTrack(file: Blob, name = file instanceof File ? file.name : '
   }
   if (!(await track.canDecode())) {
     input.dispose();
-    throw new Error(`„${name}“ kann auf diesem Gerät nicht dekodiert werden (${track.codec ?? 'unbekannter Codec'}).`);
+    throw new Error(
+      `„${name}“ kann auf diesem Gerät nicht dekodiert werden (${track.codec ?? 'unbekannter Codec'}).` +
+        (track.codec === 'hevc' ? ' Tipp: an der Actioncam H.264 statt H.265/HEVC einstellen.' : ''),
+    );
   }
   return { input, track };
 }

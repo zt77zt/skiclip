@@ -1,9 +1,7 @@
 import { VIDEO } from '../config';
-import { weatherLine } from '../weather';
 import { avgKn, formatDurationHm, type RouteData } from '../route/gpx';
 import { FilmText } from '../i18n';
-import { drawBoatSide, drawBoatTop, type BoatKind, type BoatView } from './boat';
-import { landTiles } from '../route/land';
+import { drawSkierSide, drawSkierTop, type SkierView } from './skier';
 import { placesInBox } from '../route/places';
 import type { DayInfo } from './cards';
 import { drawCardBackground, routeLabel } from './cards';
@@ -28,8 +26,8 @@ interface Prepared {
   unproject: (x: number, y: number) => { lon: number; lat: number };
 }
 
-/** Kartenstil: dunkler Nachtstil oder heller Seekartenstil */
-export type MapStyle = 'nacht' | 'seekarte';
+/** Kartenstil: heller Schnee-Stil (Standard) oder dunkler Nachtstil */
+export type MapStyle = 'nacht' | 'schnee';
 
 interface StyleDef {
   seaTop: string;
@@ -54,34 +52,35 @@ interface StyleDef {
 
 const STYLES: Record<MapStyle, StyleDef> = {
   nacht: {
-    seaTop: '#0f3150', seaBottom: '#071a2b', shallow: 'rgba(64, 150, 190, 0.55)',
+    seaTop: '#0f2a45', seaBottom: '#081726', shallow: 'rgba(120, 170, 210, 0.25)',
     land: '#2b4a3b', landLight: '#3d6150', beach: 'rgba(214, 200, 160, 0.55)', coast: 'rgba(235, 240, 225, 0.75)',
     grid: 'rgba(169, 189, 208, 0.13)', gridText: 'rgba(169, 189, 208, 0.6)',
     placeText: '#d9e6ef', placeDot: '#d9e6ef', placeHalo: 'rgba(6, 18, 31, 0.85)',
     route: ACCENT, routeGlow: 'rgba(255, 181, 71, 0.55)', ghost: '#ffffff', shade: '6, 18, 31', rose: '#a9bdd0',
   },
-  seekarte: {
-    seaTop: '#bcdcee', seaBottom: '#a6cde4', shallow: 'rgba(232, 246, 252, 0.95)',
-    land: '#efe2bf', landLight: '#f7efd8', beach: 'rgba(190, 165, 110, 0.6)', coast: 'rgba(92, 78, 50, 0.85)',
-    grid: 'rgba(30, 70, 110, 0.22)', gridText: 'rgba(20, 50, 85, 0.75)',
-    placeText: '#2d3b48', placeDot: '#2d3b48', placeHalo: 'rgba(247, 239, 216, 0.9)',
-    route: '#d9480f', routeGlow: 'rgba(217, 72, 15, 0.35)', ghost: '#1c3d5a', shade: '11, 37, 69', rose: '#dbe7f1',
+  // Weiß und Eisblau, ohne Online-Karte und ohne Höhenmodell
+  schnee: {
+    seaTop: '#f4f8fc', seaBottom: '#d6e6f3', shallow: 'rgba(255, 255, 255, 0.9)',
+    land: '#e9f1f8', landLight: '#ffffff', beach: 'rgba(190, 210, 230, 0.6)', coast: 'rgba(92, 120, 150, 0.6)',
+    grid: 'rgba(40, 90, 140, 0.16)', gridText: 'rgba(30, 70, 110, 0.7)',
+    placeText: '#2d3b48', placeDot: '#2d3b48', placeHalo: 'rgba(244, 248, 252, 0.9)',
+    route: '#d9480f', routeGlow: 'rgba(217, 72, 15, 0.3)', ghost: '#1c3d5a', shade: '14, 36, 64', rose: '#dbe7f1',
   },
 };
 
-const MAP_STYLE_KEY = 'toernclip.mapStyle';
+const MAP_STYLE_KEY = 'skiclip.mapStyle';
 
-/** Kartenstil eines Törns, sonst der zuletzt gewählte (Standard: Seekarte). */
+/** Kartenstil eines Urlaubs, sonst der zuletzt gewählte (Standard: Schnee). */
 export function mapStyleOf(t?: { mapStyle?: MapStyle } | null): MapStyle {
   const s = t?.mapStyle ?? localStorage.getItem(MAP_STYLE_KEY);
-  return s === 'nacht' ? 'nacht' : 'seekarte';
+  return s === 'nacht' ? 'nacht' : 'schnee';
 }
 
 export function rememberMapStyle(s: MapStyle): void {
   localStorage.setItem(MAP_STYLE_KEY, s);
 }
 
-/** Vorberechneter Kartenhintergrund je Route und Stil (Land und Wasser). */
+/** Vorberechneter Kartenhintergrund je Route und Stil. */
 const maps = new WeakMap<RouteData, Map<MapStyle, HTMLCanvasElement>>();
 
 const cache = new WeakMap<RouteData, Prepared>();
@@ -175,10 +174,9 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
 }
 
 /**
- * Lädt die Landflächen im sichtbaren Bereich und zeichnet den Kartenhintergrund einmal vor.
- * Ohne Kartendaten (z. B. außerhalb Europas) bleibt der schlichte Hintergrund.
+ * Zeichnet den schlichten Kartenhintergrund (Verlauf, Gradnetz, Orte) einmal vor.
  */
-export async function prepareRouteMap(route: RouteData, style: MapStyle = 'nacht'): Promise<boolean> {
+export async function prepareRouteMap(route: RouteData, style: MapStyle = 'schnee'): Promise<boolean> {
   if (maps.get(route)?.has(style)) return true;
   const W = VIDEO.width;
   const H = VIDEO.height;
@@ -188,8 +186,6 @@ export async function prepareRouteMap(route: RouteData, style: MapStyle = 'nacht
   const b = p.unproject(W, H);
   const minLon = Math.min(a.lon, b.lon), maxLon = Math.max(a.lon, b.lon);
   const minLat = Math.min(a.lat, b.lat), maxLat = Math.max(a.lat, b.lat);
-  const tiles = await landTiles(minLon, minLat, maxLon, maxLat);
-  if (tiles.length === 0) return false;
 
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const ctx = c.getContext('2d')!;
@@ -198,80 +194,6 @@ export async function prepareRouteMap(route: RouteData, style: MapStyle = 'nacht
   g.addColorStop(1, st.seaBottom);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-
-  // Landflächen aller Kacheln als ein Pfad (evenodd: Seen bleiben Wasser)
-  const land = new Path2D();
-  for (const t of tiles) {
-    for (const r of t.rings) {
-      for (let i = 0; i < r.length; i += 2) {
-        const q = p.project(r[i], r[i + 1]);
-        if (i === 0) land.moveTo(q.x, q.y);
-        else land.lineTo(q.x, q.y);
-      }
-      land.closePath();
-    }
-  }
-
-  // Küstenlinie: alle Kanten außer denen auf Kachelrändern
-  const coast = new Path2D();
-  for (const t of tiles) {
-    const onEdge = (x: number, y: number) => x === t.lon0 || x === t.lon0 + 1 || y === t.lat0 || y === t.lat0 + 1;
-    for (const r of t.rings) {
-      const n = r.length / 2;
-      for (let i = 0; i < n; i++) {
-        const j = (i + 1) % n;
-        const x1 = r[i * 2], y1 = r[i * 2 + 1], x2 = r[j * 2], y2 = r[j * 2 + 1];
-        if ((x1 === x2 && (x1 === t.lon0 || x1 === t.lon0 + 1)) || (y1 === y2 && (y1 === t.lat0 || y1 === t.lat0 + 1))) continue;
-        if (onEdge(x1, y1) && onEdge(x2, y2) && (x1 === x2 || y1 === y2)) continue;
-        const q1 = p.project(x1, y1);
-        const q2 = p.project(x2, y2);
-        coast.moveTo(q1.x, q1.y);
-        coast.lineTo(q2.x, q2.y);
-      }
-    }
-  }
-
-  // Flachwasser: weicher heller Saum entlang der Küste
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = st.shallow;
-  ctx.filter = 'blur(22px)';
-  ctx.globalAlpha = 0.55;
-  ctx.lineWidth = 90;
-  ctx.stroke(coast);
-  ctx.filter = 'blur(7px)';
-  ctx.globalAlpha = 0.6;
-  ctx.lineWidth = 26;
-  ctx.stroke(coast);
-  ctx.restore();
-
-  // Land mit leichtem Licht von oben links
-  ctx.save();
-  ctx.clip(land, 'evenodd');
-  const lg = ctx.createLinearGradient(0, 0, W, H);
-  lg.addColorStop(0, st.landLight);
-  lg.addColorStop(1, st.land);
-  ctx.fillStyle = lg;
-  ctx.fillRect(0, 0, W, H);
-  // Küstennahe Aufhellung im Land (Strand)
-  ctx.strokeStyle = st.beach;
-  ctx.filter = 'blur(4px)';
-  ctx.lineWidth = 14;
-  ctx.stroke(coast);
-  ctx.filter = 'none';
-  ctx.restore();
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0)';
-  ctx.strokeStyle = st.land;
-  ctx.lineWidth = 1.5;
-  ctx.restore();
-
-  // feine Küstenlinie
-  ctx.strokeStyle = st.coast;
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  ctx.stroke(coast);
 
   // Gradnetz mit Beschriftung wie auf einer Seekarte
   drawGraticule(ctx, p, minLon, minLat, maxLon, maxLat, st);
@@ -318,10 +240,10 @@ export async function prepareRouteMap(route: RouteData, style: MapStyle = 'nacht
 
   // oben und unten abdunkeln, damit Schrift lesbar bleibt
   // heller Stil: oben länger abdunkeln, damit der Titel lesbar bleibt
-  const topH = style === 'seekarte' ? 470 : 340;
+  const topH = style === 'schnee' ? 470 : 340;
   const top = ctx.createLinearGradient(0, 0, 0, topH);
   top.addColorStop(0, `rgba(${st.shade}, 0.92)`);
-  if (style === 'seekarte') top.addColorStop(0.62, `rgba(${st.shade}, 0.8)`);
+  if (style === 'schnee') top.addColorStop(0.62, `rgba(${st.shade}, 0.8)`);
   top.addColorStop(1, `rgba(${st.shade}, 0)`);
   ctx.fillStyle = top;
   ctx.fillRect(0, 0, W, topH);
@@ -449,7 +371,7 @@ function drawRose(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.restore();
 }
 
-/** Abweichungen für die Gesamtroute eines Törns. */
+/** Abweichungen für die Gesamtroute eines Urlaubs. */
 export interface RouteCardOptions {
   headline?: string;
   startLabel?: string;
@@ -460,11 +382,11 @@ export interface RouteCardOptions {
   dayEnds?: number[];
   /** Dauer der Linienanimation in Sekunden */
   drawSec?: number;
-  /** Boot statt Punkt an der Spitze der Linie */
-  boat?: { kind: BoatKind; view: BoatView } | null;
+  /** Skifahrer statt Punkt an der Spitze der Linie */
+  skier?: { view: SkierView } | null;
   /** Kartenstil (vorher mit prepareRouteMap(route, style) vorbereiten) */
   mapStyle?: MapStyle;
-  /** Fotos, die aufpoppen, wenn das Boot an ihrem Routenpunkt vorbeikommt */
+  /** Fotos, die aufpoppen, wenn der Skifahrer an ihrem Routenpunkt vorbeikommt */
   photos?: MapPhoto[];
 }
 
@@ -655,7 +577,7 @@ export function drawRouteCard(
   ctx.stroke();
   ctx.restore();
 
-  // gesegelter Teil
+  // gefahrener Teil
   const head2 = pointAt(p, f);
   if (f > 0) {
     ctx.save();
@@ -685,7 +607,7 @@ export function drawRouteCard(
   ctx.strokeStyle = '#0b1f33';
   ctx.lineWidth = 6;
   ctx.stroke();
-  label(ctx, opts.startLabel ?? info.start.trim(), s0.x, s0.y, '#ffffff');
+  label(ctx, opts.startLabel ?? '', s0.x, s0.y, '#ffffff');
   ctx.restore();
 
   // Tagesetappen: kleine Punkte, sobald die Linie sie erreicht
@@ -704,7 +626,7 @@ export function drawRouteCard(
   }
 
   // Boot an der Spitze
-  if (f > 0 && f < 1 && !opts.boat) {
+  if (f > 0 && f < 1 && !opts.skier) {
     ctx.save();
     ctx.globalAlpha = base;
     ctx.fillStyle = '#ffffff';
@@ -713,25 +635,24 @@ export function drawRouteCard(
     ctx.fill();
     ctx.restore();
   }
-  const boat = opts.boat;
-  const boatDraw = boat && f > 0 ? () => {
-    // Kurs aus einem Stück Linie vor und hinter dem Boot (glättet Zickzack)
-    // am Ziel längeres Stück nehmen, damit Hafenmanöver das Boot nicht verdrehen
+  const skier = opts.skier;
+  const skierDraw = skier && f > 0 ? () => {
+    // Richtung aus einem Stück Linie vor und hinter dem Skifahrer (glättet Zickzack)
     const back = pointAt(p, Math.max(0, f - (f >= 1 ? 0.08 : 0.035)));
     const fwd = pointAt(p, Math.min(1, f + 0.01));
     const ang = Math.atan2(fwd.y - back.y, fwd.x - back.x);
     ctx.save();
     ctx.globalAlpha = base;
-    if (boat.view === 'top') drawBoatTop(ctx, head2.x, head2.y, ang, boat.kind);
-    else drawBoatSide(ctx, head2.x, head2.y + 10, Math.cos(ang) >= 0 ? 1 : -1, boat.kind);
+    if (skier.view === 'top') drawSkierTop(ctx, head2.x, head2.y, ang);
+    else drawSkierSide(ctx, head2.x, head2.y + 10, Math.cos(ang) >= 0 ? 1 : -1);
     ctx.restore();
   } : null;
 
   if (opts.photos?.length && f > 0) drawMapPhotos(ctx, p, opts.photos, local, drawSec, base);
 
-  boatDraw?.();
+  skierDraw?.();
 
-  // Ziel erscheint, wenn die Linie ankommt (über dem Boot, damit der Name lesbar bleibt)
+  // Ziel erscheint, wenn die Linie ankommt (über dem Skifahrer, damit der Name lesbar bleibt)
   const end = p.pts[p.pts.length - 1];
   const arrive = smooth((local - DRAW_START - drawSec) / 0.4);
   if (arrive > 0) {
@@ -744,14 +665,14 @@ export function drawRouteCard(
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 6;
     ctx.stroke();
-    label(ctx, opts.endLabel ?? info.dest.trim(), end.x, end.y, ACCENT);
+    label(ctx, opts.endLabel ?? '', end.x, end.y, ACCENT);
     ctx.restore();
   }
 
   if (map) {
     ctx.save();
     ctx.globalAlpha = base * smooth((local - 0.2) / 0.5);
-    drawScale(ctx, p, ft, styleId === 'seekarte' ? '#1c3d5a' : MUTED);
+    drawScale(ctx, p, ft, styleId === 'schnee' ? '#1c3d5a' : MUTED);
     ctx.restore();
   }
 
@@ -778,23 +699,7 @@ export function drawRouteCard(
       ctx.fillStyle = ACCENT;
       ctx.fillText(speeds, W / 2, y + 116 + sub.length * 56 + 12);
     }
-    const wx = weatherLine(info.weather, ft.langs.primary);
-    if (wx) {
-      ctx.font = font(600, 42);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(wx, W / 2, y + 116 + sub.length * 56 + 12 + (speeds ? 60 : 0));
-    }
     ctx.restore();
   }
 
-  if (map) {
-    ctx.save();
-    ctx.globalAlpha = base * 0.7;
-    ctx.font = font(500, 24);
-    ctx.fillStyle = MUTED;
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(ft.t('map')[0], W - 30, H - 24);
-    ctx.restore();
-  }
 }

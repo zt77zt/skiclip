@@ -60,7 +60,7 @@ export async function pickCodec(): Promise<VideoCodec | null> {
   });
 }
 
-const DISK_FILE = 'toernfilm-export.mp4';
+const DISK_FILE = 'skiclip-export.mp4';
 
 export async function exportMp4(
   scene: Scene,

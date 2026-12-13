@@ -11,7 +11,7 @@ export type TransitionFn = (
   h: number,
 ) => void;
 
-export type TransitionCategory = 'klassisch' | 'maritim' | 'wow' | 'kunst';
+export type TransitionCategory = 'klassisch' | 'winter' | 'wow' | 'kunst';
 
 export interface TransitionDef {
   /** Stabile Kennung, wird pro Tag gespeichert. Nie umbenennen. */

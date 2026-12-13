@@ -3,7 +3,6 @@ import { registerSW } from 'virtual:pwa-register';
 import { FILL_MAX_ASPECT, MAX_ITEMS, VIDEO } from './config';
 import { CLIP_FITS, type ClipFit } from './render/drawClip';
 import { AiPanel } from './ui/aiPanel';
-import { AiToernPanel } from './ui/aiToernPanel';
 import { ClipReader, type ClipTrim, isVideoFile, probeClip } from './media/clip';
 import { preparePhoto } from './media/photo';
 import { ExportCancelled, exportMp4, pickCodec } from './render/exportMp4';
@@ -16,37 +15,23 @@ import { TRANSITIONS } from './transitions';
 import { RoutePanel } from './ui/routePanel';
 import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, type MapPhoto, type MapStyle } from './render/routeCard';
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
-import { MilesPanel } from './ui/milesPanel';
-import { BriefPanel } from './ui/briefPanel';
-import { SignoffPanel } from './ui/signoffPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
 import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
-import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
-import { archiveToernVideos, listDays, listToerns, requestPersistence, saveDay, updateDay, type DayFilm } from './store/db';
+import { contactLine, loadOwner, saveOwner, type OwnerSettings } from './owner';
+import { archiveToernVideos, listDays, requestPersistence, saveDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
-import { SignaturePad } from './ui/signaturePad';
-import { CertPanel } from './ui/certPanel';
-import { CrewPanel } from './ui/crewPanel';
-import { CrewListPanel } from './ui/crewListPanel';
-import { hasWeather, SKIES, dirLabel, type Weather, type WxSample } from './weather';
-import { fetchDayWeather, WeatherFetchError } from './weatherFetch';
 import { initNav, placeResult } from './ui/nav';
-import { LogbookPanel, LogPanel } from './ui/logPanel';
-import { hasLog } from './logbook/dayLog';
-import { GalleyPanel } from './ui/galleyPanel';
-import { exportToern, importToern, safeName } from './store/backup';
+import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
-import { putToern, renameToern } from './store/db';
-import type { BoatKind } from './render/boat';
+import { putToern } from './store/db';
 import { fitMusic } from './media/music';
 import { preloadLogos } from './brand/logo';
 import { StoryPanel } from './ui/storyPanel';
-import { AnchorPanel } from './ui/anchorPanel';
 import { mediaThumb } from './media/thumb';
 
-// Logo für Filme und PDFs früh laden (offline aus dem Cache)
+// Logo für Filme früh laden (offline aus dem Cache)
 void preloadLogos();
 
 declare const __BUILD_TIME__: string;
@@ -168,7 +153,7 @@ function mapPhotoCount(): number {
   return items.filter((it) => photoPlaceOf(it)).length;
 }
 
-const CLIP_FIT_KEY = 'toernclip.clipFit';
+const CLIP_FIT_KEY = 'skiclip.clipFit';
 function defaultClipFit(): ClipFit {
   const v = localStorage.getItem(CLIP_FIT_KEY);
   return v === 'center' || v === 'full' ? v : 'pan';
@@ -177,110 +162,10 @@ function defaultClipFit(): ClipFit {
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const dayFields = {
   date: $<HTMLInputElement>('day-date'),
-  start: $<HTMLInputElement>('day-start'),
-  dest: $<HTMLInputElement>('day-dest'),
-  bay: $<HTMLInputElement>('day-bay'),
+  area: $<HTMLInputElement>('day-area'),
+  highlight: $<HTMLInputElement>('day-highlight'),
   dayText: $<HTMLTextAreaElement>('day-text'),
 };
-const weatherFields = {
-  bft: $<HTMLSelectElement>('day-bft'),
-  dir: $<HTMLSelectElement>('day-dir'),
-  sky: $<HTMLSelectElement>('day-sky'),
-  hpa: $<HTMLInputElement>('day-hpa'),
-  trend: $<HTMLSelectElement>('day-trend'),
-};
-/** Messpunkte von Open-Meteo für den aktuellen Tag (leer, wenn nichts geholt). */
-let wxSamples: WxSample[] = [];
-function readWeather(): Weather {
-  const hpa = Number(weatherFields.hpa.value);
-  return {
-    bft: weatherFields.bft.value === '' ? null : Number(weatherFields.bft.value),
-    dir: weatherFields.dir.value,
-    sky: weatherFields.sky.value,
-    pressure: weatherFields.hpa.value !== '' && hpa >= 900 && hpa <= 1080 ? Math.round(hpa) : null,
-    trend: weatherFields.trend.value,
-    ...(wxSamples.length ? { samples: wxSamples, source: 'open-meteo' as const } : {}),
-  };
-}
-function setWeather(w: Weather | undefined): void {
-  weatherFields.bft.value = w?.bft === null || w?.bft === undefined ? '' : String(w.bft);
-  weatherFields.dir.value = w?.dir ?? '';
-  weatherFields.sky.value = w?.sky ?? '';
-  weatherFields.hpa.value = w?.pressure == null ? '' : String(w.pressure);
-  weatherFields.trend.value = w?.trend ?? '';
-  wxSamples = w?.samples ?? [];
-  updateWxUi();
-}
-
-const wxEls = {
-  btn: $<HTMLButtonElement>('wx-fetch-btn'),
-  interval: $<HTMLSelectElement>('wx-interval'),
-  status: $<HTMLParagraphElement>('wx-status'),
-  list: $<HTMLOListElement>('wx-samples'),
-};
-const WX_INTERVAL_KEY = 'toernclip.wxInterval';
-wxEls.interval.value = localStorage.getItem(WX_INTERVAL_KEY) ?? '3';
-wxEls.interval.addEventListener('change', () => localStorage.setItem(WX_INTERVAL_KEY, wxEls.interval.value));
-let wxBusy = false;
-/** Route des Tages; wird nach dem Anlegen des Routen-Panels gesetzt. */
-let wxRoute: () => RouteData | null = () => null;
-
-/** Knopf, Hinweis und Liste der Messpunkte auf den Stand bringen. */
-function updateWxUi(msg?: string): void {
-  const route = wxRoute();
-  const timed = !!route?.tSec;
-  wxEls.btn.disabled = wxBusy || !timed;
-  if (msg !== undefined) wxEls.status.textContent = msg;
-  else if (wxBusy) wxEls.status.textContent = 'Wetter wird bei Open-Meteo geholt …';
-  else if (!route) wxEls.status.textContent = 'Braucht Netz und die GPX-Datei des Tages (weiter unten laden). Gesendet werden nur Datum und ungefähre Positionen.';
-  else if (!timed) wxEls.status.textContent = 'Diese Route hat keine Uhrzeiten. Bitte die GPX-Datei neu laden.';
-  else if (wxSamples.length) wxEls.status.textContent = 'Wetterdaten: Open-Meteo.com. Werte oben kannst du jederzeit von Hand ändern.';
-  else wxEls.status.textContent = 'Holt Wind, Böen, Luftdruck und Wetter für Abfahrt, unterwegs und Ankunft (braucht Netz).';
-  wxEls.list.hidden = !wxSamples.length;
-  wxEls.list.replaceChildren(
-    ...wxSamples.map((x) => {
-      const li = document.createElement('li');
-      const sky = SKIES.find((k) => k.id === x.sky);
-      const tag = x.kind === 'dep' ? ' Abfahrt' : x.kind === 'arr' ? ' Ankunft' : '';
-      const left = document.createElement('div');
-      const b = document.createElement('b');
-      b.textContent = x.hm;
-      left.append(b);
-      if (tag) {
-        const small = document.createElement('small');
-        small.textContent = tag.trim();
-        left.append(small);
-      }
-      const mid = document.createElement('div');
-      const main = document.createElement('span');
-      main.textContent = `${sky ? `${sky.emoji} ` : ''}${x.bft} Bft ${x.dir ? dirLabel(x.dir, 'de') : ''}`.trim();
-      const sub = document.createElement('small');
-      sub.textContent = [`${x.kn} kn`, x.gust != null ? `Böen ${x.gust} kn` : '', x.hPa != null ? `${x.hPa} hPa` : ''].filter(Boolean).join(' · ');
-      mid.append(main, sub);
-      li.append(left, mid);
-      return li;
-    }),
-  );
-}
-
-wxEls.btn.addEventListener('click', async () => {
-  const route = routePanel.getRoute();
-  if (!route || wxBusy) return;
-  wxBusy = true;
-  updateWxUi();
-  try {
-    const w = await fetchDayWeather(route, Number(wxEls.interval.value) || 3);
-    wxBusy = false;
-    setWeather(w);
-    localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
-    updateSummary();
-    updateWxUi(`${w.samples?.length ?? 0} Messpunkte eingetragen. Wetterdaten: Open-Meteo.com. Werte oben kannst du von Hand ändern.`);
-  } catch (err) {
-    wxBusy = false;
-    updateWxUi(err instanceof WeatherFetchError ? err.message : 'Wetter konnte nicht geholt werden. Später nochmal versuchen oder von Hand eintragen.');
-    console.warn(err);
-  }
-});
 const fileInput = $<HTMLInputElement>('file-input');
 const list = $<HTMLOListElement>('photo-list');
 const countHint = $<HTMLParagraphElement>('count-hint');
@@ -302,64 +187,27 @@ const saveBtn = $<HTMLButtonElement>('save-btn');
 const saveStatus = $('save-status');
 const toernRenderBtn = $<HTMLButtonElement>('toern-render-btn');
 
-// ---- Skipper-Einstellungen ----
-let skipper: SkipperSettings = loadSkipper();
-const skFields = {
-  name: $<HTMLInputElement>('sk-name'),
-  email: $<HTMLInputElement>('sk-email'),
-  website: $<HTMLInputElement>('sk-website'),
-  paypalMe: $<HTMLInputElement>('sk-paypal'),
-  thanksUrl: $<HTMLInputElement>('sk-thanks-url'),
+// ---- Eigene Angaben (Name, Webseite, Abspann) ----
+let owner: OwnerSettings = loadOwner();
+const ownerFields = {
+  name: $<HTMLInputElement>('ow-name'),
+  email: $<HTMLInputElement>('ow-email'),
+  website: $<HTMLInputElement>('ow-website'),
+  paypalMe: $<HTMLInputElement>('ow-paypal'),
+  thanksUrl: $<HTMLInputElement>('ow-thanks-url'),
 };
-const skContact = $<HTMLInputElement>('sk-contact');
-for (const [k, el] of Object.entries(skFields) as [keyof typeof skFields, HTMLInputElement][]) {
-  el.value = skipper[k];
+for (const [k, el] of Object.entries(ownerFields) as [keyof typeof ownerFields, HTMLInputElement][]) {
+  el.value = owner[k];
   el.addEventListener('input', () => {
-    skipper = { ...skipper, [k]: el.value };
-    saveSkipper(skipper);
+    owner = { ...owner, [k]: el.value };
+    saveOwner(owner);
   });
 }
-for (const [k, id] of [
-  ['licence', 'sk-licence'],
-  ['licenceNo', 'sk-licence-no'],
-  ['fullName', 'sk-full-name'],
-  ['birth', 'sk-birth'],
-  ['nationality', 'sk-nationality'],
-  ['docNo', 'sk-doc'],
-  ['countryCode', 'sk-cc'],
-] as const) {
-  const el = $<HTMLInputElement>(id);
-  el.value = skipper[k];
-  el.addEventListener('input', () => {
-    skipper = { ...skipper, [k]: el.value };
-    saveSkipper(skipper);
-  });
-}
-new SignaturePad($<HTMLCanvasElement>('sig-pad'), $<HTMLButtonElement>('sig-clear'), $<HTMLInputElement>('sig-input'), skipper.signature, (url) => {
-  skipper = { ...skipper, signature: url };
-  saveSkipper(skipper);
-});
-for (const [k, id] of [
-  ['packList', 'sk-pack'],
-  ['boardRules', 'sk-rules'],
-] as const) {
-  const el = $<HTMLTextAreaElement>(id);
-  el.value = skipper[k];
-  el.addEventListener('input', () => {
-    skipper = { ...skipper, [k]: el.value };
-    saveSkipper(skipper);
-  });
-}
-const skAiExtras = $<HTMLInputElement>('sk-ai-extras');
-skAiExtras.checked = skipper.briefingAiExtras;
-skAiExtras.addEventListener('change', () => {
-  skipper = { ...skipper, briefingAiExtras: skAiExtras.checked };
-  saveSkipper(skipper);
-});
-skContact.checked = skipper.contactInDayFilms;
-skContact.addEventListener('change', () => {
-  skipper = { ...skipper, contactInDayFilms: skContact.checked };
-  saveSkipper(skipper);
+const owContact = $<HTMLInputElement>('ow-contact');
+owContact.checked = owner.contactInDayFilms;
+owContact.addEventListener('change', () => {
+  owner = { ...owner, contactInDayFilms: owContact.checked };
+  saveOwner(owner);
 });
 
 /** Was gerade im Ergebnis-Bereich gezeigt wird. */
@@ -395,29 +243,27 @@ const routePanel = new RoutePanel(
     dayFields.date.dispatchEvent(new Event('input'));
     dayFields.date.dispatchEvent(new Event('change'));
   },
-  () => {
-    renderList();
-    updateWxUi();
-  },
+  () => renderList(),
   (route) => void suggestPlaces(route),
 );
-wxRoute = () => routePanel.getRoute();
-updateWxUi();
 
 /**
- * Start und Ziel aus der Route setzen: nächster Ort der eingebauten Liste.
- * Beim Laden einer GPX-Datei werden die Felder immer neu gesetzt (Tomeks Wunsch: alte Namen vom Vortag weg);
- * liegt kein Ort in der Nähe, wird das Feld geleert.
+ * Skigebiet aus der Route vorschlagen: nächster Ort der eingebauten Liste zur Mitte der Route.
+ * Nur, wenn das Feld noch leer ist (ein eingetragenes Skigebiet bleibt).
  */
 async function suggestPlaces(route: RouteData): Promise<void> {
-  const first = route.points[0];
-  const last = route.points[route.points.length - 1];
+  if (dayFields.area.value.trim()) return;
+  const lons = route.points.map((p) => p[0]);
+  const lats = route.points.map((p) => p[1]);
+  const lon = (Math.min(...lons) + Math.max(...lons)) / 2;
+  const lat = (Math.min(...lats) + Math.max(...lats)) / 2;
   try {
-    const [s, z] = await Promise.all([nearestPlace(first[1], first[0]), nearestPlace(last[1], last[0])]);
-    dayFields.start.value = s ?? '';
-    dayFields.dest.value = z ?? '';
-    localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
-    updateSummary();
+    const name = await nearestPlace(lat, lon);
+    if (name && !dayFields.area.value.trim()) {
+      dayFields.area.value = name;
+      localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
+      updateSummary();
+    }
   } catch (err) {
     console.warn('Ortsvorschlag nicht möglich:', err);
   }
@@ -443,40 +289,23 @@ const toernPanel = new ToernPanel(
   },
   (d) => showSaved(d),
   (on) => {
-    skipper = { ...skipper, thanksInToernFilm: on };
-    saveSkipper(skipper);
+    owner = { ...owner, thanksInToernFilm: on };
+    saveOwner(owner);
   },
 );
-toernPanel.setThanks(skipper.thanksInToernFilm);
+toernPanel.setThanks(owner.thanksInToernFilm);
 void toernPanel.refresh();
 
 let items: Item[] = [];
 let nextId = 1;
 let busy = false;
 let aiPanel: AiPanel | null = null;
-let aiToernPanel: AiToernPanel | null = null;
 let resultFile: File | null = null;
 let resultUrl: string | null = null;
 let abort: AbortController | null = null;
 
 // Tagesangaben: bleiben bis zum nächsten Öffnen erhalten (nur lokal auf dem Gerät).
-const DAY_KEY = 'toernclip.day';
-const logPanel = new LogPanel(() => {
-  localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
-  syncSavedLog();
-});
-let logSyncTimer = 0;
-/** Ist der Tag schon im Törn gespeichert, Logbuch-Angaben dort nachtragen (Film bleibt). */
-function syncSavedLog(): void {
-  clearTimeout(logSyncTimer);
-  logSyncTimer = window.setTimeout(() => {
-    const saved = toernPanel.days().find((d) => d.date === dayFields.date.value);
-    if (!saved) return;
-    const log = logPanel.read();
-    saved.log = hasLog(log) ? log : undefined;
-    void updateDay(saved);
-  }, 700);
-}
+const DAY_KEY = 'skiclip.day';
 
 function todayIso(): string {
   const d = new Date();
@@ -486,12 +315,9 @@ function todayIso(): string {
 function readDay(): DayInfo {
   return {
     date: dayFields.date.value,
-    start: dayFields.start.value,
-    dest: dayFields.dest.value,
-    bay: dayFields.bay.value,
+    area: dayFields.area.value,
+    highlight: dayFields.highlight.value,
     dayText: dayFields.dayText.value,
-    weather: readWeather(),
-    log: logPanel.read(),
   };
 }
 
@@ -503,15 +329,12 @@ function readDay(): DayInfo {
     /* ignorieren */
   }
   dayFields.date.value = saved.date || todayIso();
-  dayFields.start.value = saved.start ?? '';
-  dayFields.dest.value = saved.dest ?? '';
-  dayFields.bay.value = saved.bay ?? '';
+  dayFields.area.value = saved.area ?? '';
+  dayFields.highlight.value = saved.highlight ?? '';
   dayFields.dayText.value = saved.dayText ?? '';
-  setWeather(saved.weather);
-  logPanel.set(saved.log);
 })();
 
-for (const el of [...Object.values(dayFields), ...Object.values(weatherFields)]) {
+for (const el of Object.values(dayFields)) {
   el.addEventListener('input', () => {
     localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
     updateSummary();
@@ -524,7 +347,7 @@ dayFields.date.addEventListener('change', () => {
 });
 
 initNav();
-$('foot').textContent = `Version ${__BUILD_TIME__} · läuft offline, Daten bleiben auf dem Gerät · Ortsnamen: GeoNames (CC BY 4.0) · Karte: © OpenStreetMap-Mitwirkende (ODbL)`;
+$('foot').textContent = `Version ${__BUILD_TIME__} · läuft offline, Daten bleiben auf dem Gerät · Ortsnamen: GeoNames (CC BY 4.0)`;
 
 fileInput.addEventListener('change', () => {
   const files = Array.from(fileInput.files ?? []).filter((f) => f.type.startsWith('image/') || isVideoFile(f) || f.type === '');
@@ -791,7 +614,7 @@ for (const [src, dst] of [[renderBtn, previewBtn], [toernRenderBtn, toernPreview
 }
 
 // ---- Story-Bild (Standbild für WhatsApp-Status/Instagram) ----
-/** „Tag 3“: Platz des Datums unter den gespeicherten Tagen des Törns (inkl. heute) */
+/** „Tag 3“: Platz des Datums unter den gespeicherten Tagen des Urlaubs (inkl. heute) */
 function storyDayNo(date: string): number | null {
   if (!toernPanel.currentToern() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
   const dates = new Set(toernPanel.days().map((d) => d.date));
@@ -799,7 +622,7 @@ function storyDayNo(date: string): number | null {
   return [...dates].sort().indexOf(date) + 1;
 }
 function storyFooter(): string {
-  const web = skipper.website.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+  const web = owner.website.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
   return [toernPanel.currentToern()?.name.trim() ?? '', web].filter(Boolean).join(' · ');
 }
 const storyPanel = new StoryPanel({
@@ -810,7 +633,6 @@ const storyPanel = new StoryPanel({
       info,
       route: routePanel.getRoute() ?? null,
       mapStyle: currentMapStyle(),
-      boat: currentBoat(),
       ft: new FilmText(currentLangs()),
       dayNo: storyDayNo(info.date),
       footer: storyFooter(),
@@ -852,7 +674,7 @@ async function render(preview = false): Promise<void> {
         route,
         info: day,
         seconds: ROUTE_SEC + extra,
-        opts: { boat: { kind: currentBoat(), view: 'top' }, mapStyle, drawSec: DRAW_SEC + extra, photos: mapPhotos },
+        opts: { skier: { view: 'top' }, mapStyle, drawSec: DRAW_SEC + extra, photos: mapPhotos },
       });
     }
     for (let i = 0; i < items.length; i++) {
@@ -869,7 +691,7 @@ async function render(preview = false): Promise<void> {
       }
     }
     if (hasEnd(day)) {
-      sceneItems.push({ kind: 'end', info: day, contact: skipper.contactInDayFilms ? contactLine(skipper) : '' });
+      sceneItems.push({ kind: 'end', info: day, contact: owner.contactInDayFilms ? contactLine(owner) : '' });
     }
     const scene = new Scene(sceneItems, transitions.sceneCuts(), new FilmText(currentLangs()));
     const res = await exportMp4(
@@ -883,7 +705,7 @@ async function render(preview = false): Promise<void> {
     );
     resultKind = preview ? { kind: 'preview', of: 'day' } : { kind: 'day', day, route: route ?? null, durationSec: scene.duration };
     const stamp = /^\d{4}-\d{2}-\d{2}$/.test(day.date) ? day.date : todayIso();
-    showResult(res.blob, `toernclip-${stamp}${preview ? '-vorschau' : ''}.mp4`, `${res.codec.toUpperCase()} · erstellt in ${Math.round(res.seconds)} s`);
+    showResult(res.blob, `skiclip-${stamp}${preview ? '-vorschau' : ''}.mp4`, `${res.codec.toUpperCase()} · erstellt in ${Math.round(res.seconds)} s`);
   } catch (err) {
     if (err instanceof ExportCancelled) {
       showError('Abgebrochen.');
@@ -936,11 +758,11 @@ function showResult(blob: Blob, name: string, extra: string): void {
 
 function showSaved(d: DayFilm): void {
   if (d.archived) {
-    showError('Dieser Film ist ausgelagert. Mit „Törn → Sicherung → Sicherung laden“ holst du ihn zurück.');
+    showError('Dieser Film ist ausgelagert. Mit „Urlaub → Sicherung → Sicherung laden“ holst du ihn zurück.');
     return;
   }
   resultKind = { kind: 'saved' };
-  showResult(d.video, `toernclip-${d.date}.mp4`, [d.start, d.dest].filter(Boolean).join(' → '));
+  showResult(d.video, `skiclip-${d.date}.mp4`, [d.area, d.highlight].filter(Boolean).join(' · '));
 }
 
 // ---- Neuer Tag: alles leeren, Datum auf den Folgetag ----
@@ -953,11 +775,11 @@ function nextIso(iso: string): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Nur nachfragen, wenn ein fertiger Tagesfilm noch nicht im Törn gespeichert ist. */
+/** Nur nachfragen, wenn ein fertiger Tagesfilm noch nicht im Urlaub gespeichert ist. */
 function startNewDay(): void {
   if (busy) return;
   const unsaved = !resultCard.hidden && resultKind.kind === 'day' && !resultSaved;
-  if (unsaved && !window.confirm('Der Tagesfilm ist noch nicht im Törn gespeichert. Trotzdem neuen Tag beginnen?')) return;
+  if (unsaved && !window.confirm('Der Tagesfilm ist noch nicht im Urlaub gespeichert. Trotzdem neuen Tag beginnen?')) return;
   for (const it of items) {
     if (it.kind === 'photo') URL.revokeObjectURL(it.thumbUrl);
     if (it.videoUrl) URL.revokeObjectURL(it.videoUrl);
@@ -965,14 +787,10 @@ function startNewDay(): void {
   items = [];
   void clearInbox();
   shareNote.hidden = true;
-  const oldDate = dayFields.date.value;
+  // Skigebiet bleibt (meist mehrere Tage im selben Gebiet), Highlight und Text werden geleert
   dayFields.date.value = nextIso(dayFields.date.value);
-  dayFields.start.value = '';
-  dayFields.dest.value = '';
-  dayFields.bay.value = '';
+  dayFields.highlight.value = '';
   dayFields.dayText.value = '';
-  setWeather(undefined);
-  logPanel.nextDay(oldDate);
   localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
   routePanel.clear();
   aiPanel?.reset();
@@ -999,32 +817,26 @@ saveBtn.addEventListener('click', async () => {
   try {
     const toern = await toernPanel.toernForSaving();
     await requestPersistence();
-    // letzte Aufnahme = meist die Ankunft in der Bucht: als Bild für Meine Ankerplätze
+    // letzte Aufnahme als kleines Vorschaubild des Tages
     const lastItem = [...items].reverse().find((it) => it.state === 'ready');
     const thumb = lastItem ? await mediaThumb(lastItem).catch(() => undefined) : undefined;
     const { replaced } = await saveDay({
       toernId: toern.id,
       date: rk.day.date || todayIso(),
-      start: rk.day.start.trim(),
-      dest: rk.day.dest.trim(),
-      bay: rk.day.bay.trim(),
+      area: rk.day.area.trim(),
+      highlight: rk.day.highlight.trim(),
       route: rk.route,
       durationSec: rk.durationSec,
       sizeBytes: resultFile.size,
       video: resultFile,
       dayText: rk.day.dayText.trim(),
       captions: items.map((it) => it.caption.trim()),
-      keywords: (localStorage.getItem('toernclip.ai.keywords') ?? '').trim(),
-      weather: hasWeather(rk.day.weather) ? rk.day.weather : undefined,
-      // aktuelle Angaben nehmen, auch wenn sie nach dem Erstellen des Films eingetragen wurden
-      log: hasLog(logPanel.read()) ? logPanel.read() : undefined,
+      keywords: (localStorage.getItem('skiclip.ai.keywords') ?? '').trim(),
       thumb,
     });
-    saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Zu finden unten im Bereich „Törn“.`;
-    void anchorPanel.updateTile();
+    saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Zu finden unten im Bereich „Urlaub“.`;
     resultSaved = true;
     await toernPanel.refresh();
-    void milesPanel.refresh();
   } catch (err) {
     saveBtn.disabled = false;
     saveStatus.textContent = `Speichern fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
@@ -1033,13 +845,13 @@ saveBtn.addEventListener('click', async () => {
 
 toernRenderBtn.addEventListener('click', () => void renderToern());
 
-/** Gesamtfilm: Törn-Titel, Gesamtroute, alle Tagesfilme chronologisch, optional Dankeschön und Musik. */
+/** Gesamtfilm: Titel des Urlaubs, Gesamtroute, alle Tagesfilme chronologisch, optional Abspann und Musik. */
 async function renderToern(preview = false): Promise<void> {
   const toern = toernPanel.currentToern();
   const days = toernPanel.days();
   if (busy || !toern || days.length === 0) return;
   if (days.some((d) => d.archived)) {
-    showError('Die Filme dieses Törns sind ausgelagert. Lade zuerst die Sicherung (Törn → Sicherung → Sicherung laden), dann geht der Gesamtfilm wieder.');
+    showError('Die Filme dieses Urlaubs sind ausgelagert. Lade zuerst die Sicherung (Urlaub → Sicherung → Sicherung laden), dann geht der Gesamtfilm wieder.');
     return;
   }
   hideError();
@@ -1055,12 +867,9 @@ async function renderToern(preview = false): Promise<void> {
     if (!(await pickCodec())) throw new Error('Dieses Gerät kann kein Video kodieren.');
     const first = days[0];
     const last = days[days.length - 1];
-    const blank: DayInfo = { date: first.date, start: '', dest: '', bay: '', dayText: '' };
+    const blank: DayInfo = { date: first.date, area: '', highlight: '', dayText: '' };
     const ft = new FilmText(toern.langs ?? loadDefaultLangs());
     sceneItems.push({ kind: 'titleText', top: ft.dateRange(first.date, last.date), main: toern.name });
-    // Crew direkt nach dem Titel vorstellen (Tomeks Wunsch), dann die Gesamtroute.
-    const crew = crewPanel.members();
-    if (crewToggle.checked && crew.length) sceneItems.push({ kind: 'crew', skipperName: skipper.name, crew });
     const routes = days.map((d) => d.route).filter((r): r is RouteData => !!r && r.points.length >= 2);
     if (routes.length) {
       const merged = mergeRoutes(routes);
@@ -1075,12 +884,12 @@ async function renderToern(preview = false): Promise<void> {
         seconds: drawSec + 2.5,
         opts: {
           headline: ft.line('ourVoyage'),
-          startLabel: first.start,
-          endLabel: last.dest,
+          startLabel: '',
+          endLabel: '',
           statsSub: ft.t('daysAtSea', days.length),
           dayEnds: merged.dayEnds,
           drawSec,
-          boat: { kind: toern.boat ?? currentBoat(), view: 'top' },
+          skier: { view: 'top' },
           mapStyle,
         },
       });
@@ -1089,7 +898,7 @@ async function renderToern(preview = false): Promise<void> {
       setProgress(0, `Tagesfilm ${i + 1} von ${days.length} wird geöffnet …`);
       sceneItems.push({ kind: 'clip', clip: await ClipReader.open(days[i].video) });
     }
-    if (toernPanel.thanksOn) sceneItems.push({ kind: 'thanks', skipper });
+    if (toernPanel.thanksOn) sceneItems.push({ kind: 'thanks', owner });
     const cuts = sceneItems.slice(1).map(() => ({ transition: 'fade', seconds: 0.8 }));
     const scene = new Scene(sceneItems, cuts, ft);
 
@@ -1109,11 +918,11 @@ async function renderToern(preview = false): Promise<void> {
       { signal: abort.signal, audio, target: 'disk', preview },
     );
     resultKind = preview ? { kind: 'preview', of: 'toern' } : { kind: 'toern', name: toern.name, langs: ft.langs };
-    const safe = toern.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'toern';
+    const safe = toern.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'urlaub';
     const total = routes.length ? formatNm(routes.reduce((n, r) => n + r.distanceNm, 0)) : '';
     showResult(
       res.blob,
-      `toernclip-${safe}${preview ? '-vorschau' : ''}.mp4`,
+      `skiclip-${safe}${preview ? '-vorschau' : ''}.mp4`,
       [res.codec.toUpperCase(), res.audioCodec ? `Musik ${res.audioCodec.toUpperCase()}` : 'ohne Ton', total, `erstellt in ${Math.round(res.seconds)} s`]
         .filter(Boolean)
         .join(' · '),
@@ -1140,7 +949,7 @@ shareBtn.addEventListener('click', async () => {
     let text: string | undefined;
     if (resultKind.kind === 'toern') {
       const ft = new FilmText(resultKind.langs);
-      text = ft.shareText(resultKind.name, skipper.thanksInToernFilm ? thanksUrlFor(skipper.thanksUrl, ft.pageLang) : '');
+      text = ft.shareText(resultKind.name, owner.thanksInToernFilm ? thanksUrlFor(owner.thanksUrl, ft.pageLang) : '');
     }
     await shareFile(resultFile, text);
   } catch (err) {
@@ -1149,7 +958,7 @@ shareBtn.addEventListener('click', async () => {
 });
 downloadBtn.addEventListener('click', () => resultFile && downloadFile(resultFile));
 
-// ---- Sprache im Film (pro Törn) ----
+// ---- Sprache im Film (pro Urlaub) ----
 const langPrimary = $<HTMLSelectElement>('lang-primary');
 const langSecond = $<HTMLSelectElement>('lang-second');
 const langHint = $('lang-hint');
@@ -1160,34 +969,16 @@ function currentLangs(): FilmLangs {
 
 function showLangs(): void {
   const l = currentLangs();
-  boatSelect.value = currentBoat();
   mapStyleSelect.value = currentMapStyle();
   langPrimary.value = l.primary;
   langSecond.value = l.second ?? '';
   const t = toernPanel.currentToern();
   langHint.textContent =
-    (t ? `Gilt für alle Filme des Törns „${t.name}“ (${langsLabel(l)}). ` : '') +
-    (l.second ? 'Eigene Texte zweisprachig mit „/“ trennen, z. B. „Traumbucht / Wymarzona zatoka“.' : 'Eigene Texte erscheinen so, wie du sie schreibst.');
+    (t ? `Gilt für alle Filme des Urlaubs „${t.name}“ (${langsLabel(l)}). ` : '') +
+    (l.second ? 'Eigene Texte zweisprachig mit „/“ trennen, z. B. „Traumabfahrt / Wymarzony zjazd“.' : 'Eigene Texte erscheinen so, wie du sie schreibst.');
 }
 
-// ---- Boot auf der Karte (pro Törn, Standard zuletzt gewählt) ----
-const boatSelect = $<HTMLSelectElement>('boat-kind');
-const BOAT_KEY = 'toernclip.boat';
-function currentBoat(): BoatKind {
-  const b = toernPanel.currentToern()?.boat ?? localStorage.getItem(BOAT_KEY);
-  return b === 'cat' ? 'cat' : 'mono';
-}
-boatSelect.addEventListener('change', async () => {
-  const b: BoatKind = boatSelect.value === 'cat' ? 'cat' : 'mono';
-  localStorage.setItem(BOAT_KEY, b);
-  const t = toernPanel.currentToern();
-  if (t) {
-    t.boat = b;
-    await putToern(t);
-  }
-});
-
-// ---- Kartenstil (pro Törn, Standard zuletzt gewählt, sonst Seekarte) ----
+// ---- Kartenstil (pro Urlaub, Standard zuletzt gewählt, sonst Schnee) ----
 const mapStyleSelect = $<HTMLSelectElement>('map-style');
 function currentMapStyle(): MapStyle {
   return mapStyleOf(toernPanel.currentToern());
@@ -1199,7 +990,7 @@ mapPhotosBox.addEventListener('change', () => {
   renderList();
 });
 mapStyleSelect.addEventListener('change', async () => {
-  const s: MapStyle = mapStyleSelect.value === 'nacht' ? 'nacht' : 'seekarte';
+  const s: MapStyle = mapStyleSelect.value === 'nacht' ? 'nacht' : 'schnee';
   rememberMapStyle(s);
   const t = toernPanel.currentToern();
   if (t) {
@@ -1224,131 +1015,20 @@ async function onLangChange(): Promise<void> {
 }
 langPrimary.addEventListener('change', () => void onLangChange());
 langSecond.addEventListener('change', () => void onLangChange());
-const certPanel = new CertPanel(
-  () => skipper,
-  (b) => setBusy(b),
-  () => busy,
-);
-let signoffPanel: SignoffPanel | undefined;
-const crewPanel = new CrewPanel(
-  (crew) => {
-    certPanel.setCrew(crew);
-    galleyPanel.refresh();
-    crewListPanel.refresh();
-    signoffPanel?.refresh();
-  },
-  {
-    skipperNames: () => [skipper.fullName, skipper.name],
-    countryCode: () => skipper.countryCode || '49',
-  },
-);
-const crewListPanel = new CrewListPanel({
-  toern: () => toernPanel.currentToern(),
-  crew: () => crewPanel.members(),
-  skipper: () => skipper,
-  defaultLang: () => currentLangs().primary,
-  firstDate: () => toernPanel.days().map((d) => d.date).sort()[0] ?? null,
-});
-const galleyPanel = new GalleyPanel({
-  toern: () => toernPanel.currentToern(),
-  crew: () => crewPanel.members().map((m) => m.name),
-  skipperName: () => skipper.name.trim() || 'Skipper',
-  defaultLang: () => currentLangs().primary,
-  firstDate: () => toernPanel.days().map((d) => d.date).sort()[0] ?? null,
-});
-const briefPanel = new BriefPanel({
-  toern: () => toernPanel.currentToern(),
-  defaultLang: () => currentLangs().primary,
-  extras: () => {
-    const t = toernPanel.currentToern();
-    return {
-      skipperFull: skipper.fullName.trim() || skipper.name.trim() || 'Skipper',
-      crew: (t?.crew ?? []).filter((m) => m.name.trim()),
-      yacht: t?.yacht ?? null,
-    };
-  },
-  ownLists: () => ({ packing: listLines(skipper.packList), rules: listLines(skipper.boardRules) }),
-});
-signoffPanel = new SignoffPanel({
-  toern: () => toernPanel.currentToern(),
-  crew: () => crewPanel.members(),
-  lang: () => ($<HTMLSelectElement>('brief-lang').value as Lang) || currentLangs().primary,
-  skipper: () => ({ full: skipper.fullName.trim() || skipper.name.trim() || 'Skipper', licence: skipper.licence.trim(), signature: skipper.signature }),
-  yacht: () => toernPanel.currentToern()?.yacht ?? null,
-  place: () => {
-    const first = [...toernPanel.days()].sort((a, b) => a.date.localeCompare(b.date))[0];
-    return first?.start.trim() || dayFields.start.value.trim();
-  },
-});
-$<HTMLDetailsElement>('brief-box').addEventListener('toggle', () => signoffPanel?.refresh());
-const crewToggle = $<HTMLInputElement>('crew-toggle');
-crewToggle.checked = localStorage.getItem('toernclip.crewCredits') !== '0';
-crewToggle.addEventListener('change', () => localStorage.setItem('toernclip.crewCredits', crewToggle.checked ? '1' : '0'));
-toernPanel.onCurrent = (t) => {
+toernPanel.onCurrent = () => {
   showLangs();
-  crewPanel.set(t);
-  certPanel.set(t, toernPanel.days(), currentLangs().primary);
-  certPanel.setCrew(crewPanel.members());
-  galleyPanel.refresh();
-  crewListPanel.refresh();
-  briefPanel.refresh();
-  signoffPanel?.refresh();
   aiPanel?.refresh();
-  aiToernPanel?.refresh();
-  logPanel.refresh();
-  logbookPanel.refresh();
 };
 showLangs();
-logPanel.attach({
-  toern: () => toernPanel.currentToern(),
-  days: () => toernPanel.days(),
-  date: () => dayFields.date.value,
-  twin: () => currentBoat() === 'cat',
-});
-boatSelect.addEventListener('change', () => {
-  logPanel.refresh();
-  logbookPanel.refresh();
-});
-dayFields.date.addEventListener('change', () => logPanel.refresh());
-const logbookPanel = new LogbookPanel(
-  {
-    toern: () => toernPanel.currentToern(),
-    days: () => toernPanel.days(),
-    date: () => dayFields.date.value,
-    twin: () => currentBoat() === 'cat',
-    defaultLang: () => currentLangs().primary,
-    make: async (lang, engine, twin) => {
-      const t = toernPanel.currentToern();
-      if (!t) throw new Error('Kein Törn gewählt.');
-      const { makeLogbook } = await import('./certificate/logbook');
-      const base = { de: 'Toernlogbuch', pl: 'Dziennik-rejsu', en: 'Logbook' }[lang];
-      return makeLogbook({
-        lang,
-        toernName: t.name,
-        days: toernPanel.days(),
-        yacht: t.yacht ?? null,
-        skipper: skipper.fullName.trim() || skipper.name.trim() || 'Skipper',
-        crew: (t.crew ?? []).filter((m) => m.name.trim()),
-        entries: {},
-        boat: t.boat ?? currentBoat(),
-        mapStyle: currentMapStyle(),
-        fileBase: `${base}-${safeName(t.name.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss'))}`,
-        engine,
-        twin,
-      });
-    },
-  },
-  () => logPanel.refresh(),
-);
 
-// ---- Sicherung eines Törns ----
+// ---- Sicherung eines Urlaubs ----
 const backupBtn = $<HTMLButtonElement>('backup-btn');
 const restoreInput = $<HTMLInputElement>('restore-input');
 const restoreLabel = $('restore-label');
 const backupStatus = $('backup-status');
 
 // ---- Filme auslagern: nur Videos löschen, erst nach einer Sicherung ----
-const BACKUP_AT = 'toernclip.backupAt.';
+const BACKUP_AT = 'skiclip.backupAt.';
 const archiveBtn = $<HTMLButtonElement>('archive-btn');
 const archiveHint = $('archive-hint');
 function fmtDe(ms: number): string {
@@ -1364,9 +1044,9 @@ async function updateArchive(): Promise<void> {
   archiveBtn.hidden = open.length === 0;
   archiveBtn.disabled = busy || !at || at < newest;
   if (!toern || days.length === 0) archiveHint.textContent = '';
-  else if (open.length === 0) archiveHint.textContent = '✅ Alle Filme dieses Törns sind ausgelagert. Mit „📂 Sicherung laden“ holst du sie zurück.';
+  else if (open.length === 0) archiveHint.textContent = '✅ Alle Filme dieses Urlaubs sind ausgelagert. Mit „📂 Sicherung laden“ holst du sie zurück.';
   else if (!at || at < newest)
-    archiveHint.textContent = `Erst „💾 Törn sichern“ tippen und die ZIP-Datei in Google Drive o. Ä. ablegen${at ? ' (seit der letzten Sicherung kamen neue Tage dazu)' : ''}. Danach kannst du hier ${mb} MB frei machen.`;
+    archiveHint.textContent = `Erst „💾 Urlaub sichern“ tippen und die ZIP-Datei in Google Drive o. Ä. ablegen${at ? ' (seit der letzten Sicherung kamen neue Tage dazu)' : ''}. Danach kannst du hier ${mb} MB frei machen.`;
   else archiveHint.textContent = `Gesichert am ${fmtDe(at)}. Auslagern macht ${mb} MB frei (${open.length} ${open.length === 1 ? 'Film' : 'Filme'}).`;
 }
 archiveBtn.addEventListener('click', async () => {
@@ -1378,7 +1058,7 @@ archiveBtn.addEventListener('click', async () => {
   try {
     const freed = await archiveToernVideos(toern.id);
     await toernPanel.refresh();
-    backupStatus.textContent = `📦 ${Math.round(freed / 1048576)} MB frei gemacht. Routen, Logbuch, Meilen und Ankerplätze sind geblieben.`;
+    backupStatus.textContent = `📦 ${Math.round(freed / 1048576)} MB frei gemacht. Routen und Texte sind geblieben.`;
   } catch (err) {
     backupStatus.textContent = `Auslagern fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
@@ -1392,7 +1072,7 @@ backupBtn.addEventListener('click', async () => {
   const toern = toernPanel.currentToern();
   if (busy || !toern) return;
   if (toernPanel.days().length === 0) {
-    backupStatus.textContent = 'Dieser Törn hat noch keine Tagesfilme, es gibt nichts zu sichern.';
+    backupStatus.textContent = 'Dieser Urlaub hat noch keine Tagesfilme, es gibt nichts zu sichern.';
     return;
   }
   setBusy(true);
@@ -1423,7 +1103,7 @@ restoreInput.addEventListener('change', async () => {
     // wer eine Sicherung lädt, hat sie als Datei: gilt als gesichert
     localStorage.setItem(BACKUP_AT + r.toern.id, String(Date.now()));
     void updateArchive();
-    backupStatus.textContent = `✅ ${r.days} ${r.days === 1 ? 'Tagesfilm' : 'Tagesfilme'} geladen in „${r.toern.name}“${r.merged ? ' (vorhandener Törn ergänzt, gleiche Tage ersetzt)' : ''}.`;
+    backupStatus.textContent = `✅ ${r.days} ${r.days === 1 ? 'Tagesfilm' : 'Tagesfilme'} geladen in „${r.toern.name}“${r.merged ? ' (vorhandener Urlaub ergänzt, gleiche Tage ersetzt)' : ''}.`;
   } catch (err) {
     backupStatus.textContent = `Laden fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
@@ -1442,10 +1122,7 @@ function setBusy(b: boolean): void {
   transitions.setDisabled(b);
   routePanel.setDisabled(b);
   toernPanel.setDisabled(b);
-  certPanel.setDisabled(b);
-  crewToggle.disabled = b;
   aiPanel?.refresh();
-  aiToernPanel?.refresh();
 }
 
 function setProgress(fraction: number, text: string): void {
@@ -1462,7 +1139,7 @@ function hideError(): void {
   errorText.hidden = true;
 }
 
-// Optionaler KI-Helfer (Schritt 7): erscheint nur mit eigenem API-Schlüssel
+// Optionaler KI-Helfer (wird in Schritt 6 auf Ski umgestellt): erscheint nur mit eigenem API-Schlüssel
 aiPanel = new AiPanel({
   day: readDay,
   setDayText: (text) => {
@@ -1487,17 +1164,17 @@ aiPanel = new AiPanel({
     if (!items.length) return [];
     const day = readDay();
     const out: { label: string; text: string; src: Blob | string | null }[] = [];
-    if (hasTitle(day)) out.push({ label: 'Titel', text: `Titelbild mit Datum und Etappe ${day.start.trim()} → ${day.dest.trim()}`, src: null });
-    if (routePanel.getRoute()) out.push({ label: 'Route', text: 'animierte Routenkarte der gesegelten Strecke', src: null });
+    if (hasTitle(day)) out.push({ label: 'Titel', text: `Titelbild mit Datum und Skigebiet ${day.area.trim()}`, src: null });
+    if (routePanel.getRoute()) out.push({ label: 'Route', text: 'animierte Routenkarte des Skitags', src: null });
     items.forEach((it, i) =>
       out.push({
-        label: `${it.kind === 'clip' ? 'Drohnen-/Videoclip' : 'Foto'} ${i + 1}`,
+        label: `${it.kind === 'clip' ? 'Videoclip' : 'Foto'} ${i + 1}`,
         text: it.caption.trim() ? `Bildunterschrift: ${it.caption.trim()}` : '',
         src: it.state !== 'ready' ? null : it.kind === 'photo' ? it.file : it.thumbUrl || null,
       }),
     );
     if (hasEnd(day))
-      out.push({ label: 'Schluss', text: `Schlussbild${day.bay.trim() ? ` mit Ankerplatz ${day.bay.trim()}` : ''}${day.dayText.trim() ? `, Tagestext: ${day.dayText.trim()}` : ''}`, src: null });
+      out.push({ label: 'Schluss', text: `Schlussbild${day.highlight.trim() ? ` mit Highlight ${day.highlight.trim()}` : ''}${day.dayText.trim() ? `, Tagestext: ${day.dayText.trim()}` : ''}`, src: null });
     return out;
   },
   transitionIds: () => ({ ids: TRANSITIONS.map((t) => t.id), names: Object.fromEntries(TRANSITIONS.map((t) => [t.id, t.name])) }),
@@ -1505,61 +1182,10 @@ aiPanel = new AiPanel({
   applyTransitions: (picks) => transitions.applyChoices(picks),
 });
 
-aiToernPanel = new AiToernPanel({
-  briefingLists: () => ({ packing: listLines(skipper.packList), rules: listLines(skipper.boardRules), aiExtras: skipper.briefingAiExtras }),
-  allToerns: async () => {
-    const ts = await listToerns();
-    return Promise.all(ts.map(async (toern) => ({ toern, days: await listDays(toern.id) })));
-  },
-  toern: () => toernPanel.currentToern(),
-  days: () => toernPanel.days(),
-  skipperName: () => skipper.name.trim() || 'Skipper',
-  thanksLine: (lang) =>
-    skipper.thanksInToernFilm && skipper.thanksUrl.trim()
-      ? new FilmText({ primary: lang, second: null }).t('shareThanks', thanksUrlFor(skipper.thanksUrl, lang))[0]
-      : '',
-  defaultLang: () => currentLangs().primary,
-  logbookExtras: () => {
-    const t = toernPanel.currentToern();
-    return {
-      skipperFull: skipper.fullName.trim() || skipper.name.trim() || 'Skipper',
-      crew: (t?.crew ?? []).filter((m) => m.name.trim()),
-      yacht: t?.yacht ?? null,
-      boat: t?.boat ?? currentBoat(),
-      mapStyle: currentMapStyle(),
-    };
-  },
-  rename: async (name) => {
-    const t = toernPanel.currentToern();
-    if (!t) return;
-    await renameToern(t, name);
-    await toernPanel.refresh();
-  },
-  busy: () => busy,
-});
-window.addEventListener('toernclip-ai', () => aiToernPanel?.refresh());
 
 transitions.setDate(dayFields.date.value);
 routePanel.dateChanged();
 renderList();
-
-// ---- Meilenkonto ----
-// ---- Meine Ankerplätze (Mehr) und Notiz aus dem Logbuch in Heute ----
-const anchorPanel = new AnchorPanel();
-void anchorPanel.updateTile();
-$<HTMLButtonElement>('log-anchor-btn').addEventListener('click', () => {
-  const hint = $('log-anchor-hint');
-  const route = routePanel.getRoute();
-  const last = route?.points[route.points.length - 1];
-  if (!last) {
-    hint.hidden = false;
-    hint.textContent = 'Erst die GPX-Datei des Tages laden: Der Ankerplatz ist das Ende der Route.';
-    return;
-  }
-  hint.hidden = true;
-  void anchorPanel.openForPoint({ lon: last[0], lat: last[1], name: dayFields.bay.value.trim() || dayFields.dest.value.trim(), berth: logPanel.read().berth });
-});
-const milesPanel = new MilesPanel({ skipper: () => skipper, defaultLang: () => currentLangs().primary });
 
 // ---- Teilen aus der Galerie (Web Share Target) ----
 const shareNote = $('share-note');

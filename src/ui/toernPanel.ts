@@ -2,7 +2,7 @@ import { formatDateDe } from '../render/cards';
 import { langsLabel, loadDefaultLangs } from '../i18n';
 import { createToern, deleteDay, deleteToern, listDays, listToerns, storageInfo, type DayFilm, type Toern } from '../store/db';
 
-const CURRENT_KEY = 'toernclip.currentToern';
+const CURRENT_KEY = 'skiclip.currentToern';
 const NEW = '__neu__';
 
 function fmtDuration(sec: number): string {
@@ -10,11 +10,11 @@ function fmtDuration(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** Füllt eine Törn-Auswahl (mit Eintrag „Neuer Törn …“). */
+/** Füllt eine Urlaubs-Auswahl (mit Eintrag „Neuer Urlaub …“). */
 function fillSelect(sel: HTMLSelectElement, toerns: Toern[], current: string | null): void {
   sel.replaceChildren(
     ...toerns.map((t) => Object.assign(document.createElement('option'), { value: t.id, textContent: t.name })),
-    Object.assign(document.createElement('option'), { value: NEW, textContent: '➕ Neuer Törn …' }),
+    Object.assign(document.createElement('option'), { value: NEW, textContent: '➕ Neuer Urlaub …' }),
   );
   sel.value = current && toerns.some((t) => t.id === current) ? current : toerns[0]?.id ?? NEW;
 }
@@ -38,7 +38,7 @@ export interface ToernPanelEls {
   saveNewName: HTMLInputElement;
 }
 
-/** Törns verwalten, Tage auflisten, Musik und Abspann für den Gesamtfilm. */
+/** Urlaube verwalten, Tage auflisten, Musik und Abspann für den Gesamtfilm. */
 export class ToernPanel {
   private toerns: Toern[] = [];
   private current: string | null = localStorage.getItem(CURRENT_KEY);
@@ -47,7 +47,7 @@ export class ToernPanel {
   private disabled = false;
   /** Nur das Ergebnis des jüngsten refresh() anzeigen (mehrere können sich überholen). */
   private refreshSeq = 0;
-  /** Wird aufgerufen, wenn sich der gewählte Törn (oder die Liste) geändert hat. */
+  /** Wird aufgerufen, wenn sich der gewählte Urlaub (oder die Liste) geändert hat. */
   onCurrent: (t: Toern | null) => void = () => {};
 
   constructor(
@@ -84,7 +84,7 @@ export class ToernPanel {
     els.deleteBtn.addEventListener('click', async () => {
       const t = this.toerns.find((x) => x.id === this.current);
       if (!t) return;
-      if (!window.confirm(`Törn „${t.name}“ mit ${this.dayList.length} Tagesfilmen löschen?`)) return;
+      if (!window.confirm(`Urlaub „${t.name}“ mit ${this.dayList.length} Tagesfilmen löschen?`)) return;
       await deleteToern(t.id);
       this.current = null;
       await this.refresh();
@@ -112,19 +112,19 @@ export class ToernPanel {
     return this.dayList;
   }
 
-  /** Törn für das Speichern eines Tagesfilms: gewählter oder neu angelegter. */
+  /** Urlaub für das Speichern eines Tagesfilms: gewählter oder neu angelegter. */
   async toernForSaving(): Promise<Toern> {
     const sel = this.els.saveSelect;
     if (sel.value === NEW || !sel.value) {
       const name = this.els.saveNewName.value.trim();
-      if (!name) throw new Error('Bitte einen Namen für den neuen Törn eingeben.');
+      if (!name) throw new Error('Bitte einen Namen für den neuen Urlaub eingeben.');
       const t = await createToern(name, loadDefaultLangs());
       this.els.saveNewName.value = '';
       this.current = t.id;
       return t;
     }
     const t = this.toerns.find((x) => x.id === sel.value);
-    if (!t) throw new Error('Törn nicht gefunden.');
+    if (!t) throw new Error('Urlaub nicht gefunden.');
     return t;
   }
 
@@ -136,7 +136,7 @@ export class ToernPanel {
     this.renderDays();
   }
 
-  /** Törn auswählen (z. B. nach dem Laden einer Sicherung). */
+  /** Urlaub auswählen (z. B. nach dem Laden einer Sicherung). */
   select(id: string): Promise<void> {
     this.current = id;
     localStorage.setItem(CURRENT_KEY, id);
@@ -172,8 +172,8 @@ export class ToernPanel {
       (this.dayList.length
         ? `${this.dayList.length} ${this.dayList.length === 1 ? 'Tagesfilm' : 'Tagesfilme'}, zusammen ${fmtDuration(total)} min.`
         : this.current
-          ? 'Noch keine Tagesfilme in diesem Törn. Speichern geht nach dem Erstellen eines Tagesfilms.'
-          : 'Noch kein Törn angelegt.') +
+          ? 'Noch keine Tagesfilme in diesem Urlaub. Speichern geht nach dem Erstellen eines Tagesfilms.'
+          : 'Noch kein Urlaub angelegt.') +
       (this.current ? ` Sprache im Film: ${langsLabel(this.currentToern()?.langs ?? loadDefaultLangs())}.` : '') +
       (s ? ` Speicher: ${Math.round(s.usedMB)} MB belegt, ${Math.round(s.freeMB / 1024)} GB frei.` : '');
   }
@@ -191,7 +191,7 @@ export class ToernPanel {
         title.textContent = formatDateDe(d.date) || d.date;
         const sub = document.createElement('div');
         sub.className = 'name';
-        const route = [d.start, d.dest].filter((x) => x.trim()).join(' → ');
+        const route = [d.area, d.highlight].filter((x) => x.trim()).join(' · ');
         sub.textContent = `${route ? route + ' · ' : ''}${fmtDuration(d.durationSec)} · ${d.archived ? '📦 ausgelagert' : `${(d.sizeBytes / 1048576).toFixed(0)} MB`}`;
         meta.append(title, sub);
         const play = Object.assign(document.createElement('button'), { className: 'icon-btn', textContent: '▶' });

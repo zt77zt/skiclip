@@ -6,12 +6,12 @@
     <meta name="theme-color" content="#0b1f33" />
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-    <title>Törnclip</title>
+    <title>Skiclip</title>
   </head>
   <body>
     <header class="top">
       <img class="brand" src="./brand/logo-white.svg" alt="" width="64" height="46" />
-      <h1 id="view-title">Törnclip</h1>
+      <h1 id="view-title">Skiclip</h1>
       <button id="toern-chip" class="toern-chip" type="button" hidden></button>
     </header>
 
@@ -32,50 +32,16 @@
         <label class="field">Datum
           <input id="day-date" type="date" />
         </label>
-        <div class="row2">
-          <label class="field">Start
-            <input id="day-start" type="text" maxlength="40" placeholder="z. B. Split" autocomplete="off" />
-          </label>
-          <label class="field">Ziel
-            <input id="day-dest" type="text" maxlength="40" placeholder="z. B. Hvar" autocomplete="off" />
-          </label>
-        </div>
-        <label class="field">Bucht / Ankerplatz
-          <input id="day-bay" type="text" maxlength="60" placeholder="z. B. Uvala Stiniva" autocomplete="off" />
+        <label class="field">Skigebiet
+          <input id="day-area" type="text" maxlength="40" placeholder="z. B. Kronplatz" autocomplete="off" />
         </label>
-        <div class="weather-row">
-          <label class="field">Wind (Bft)
-            <select id="day-bft"><option value="">–</option><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
-          </label>
-          <label class="field">aus
-            <select id="day-dir"><option value="">–</option><option value="N">N</option><option value="NE">NO</option><option value="E">O</option><option value="SE">SO</option><option value="S">S</option><option value="SW">SW</option><option value="W">W</option><option value="NW">NW</option></select>
-          </label>
-          <label class="field">Wetter
-            <select id="day-sky"><option value="">–</option><option value="sun">☀️ sonnig</option><option value="fair">🌤️ heiter</option><option value="cloud">☁️ bewölkt</option><option value="rain">🌧️ Regen</option><option value="storm">⛈️ Gewitter</option><option value="haze">🌫️ diesig</option></select>
-          </label>
-        </div>
-        <div class="weather-row wx-row2">
-          <label class="field">Luftdruck (hPa)
-            <input id="day-hpa" type="number" inputmode="numeric" min="900" max="1080" step="1" placeholder="z. B. 1015" />
-          </label>
-          <label class="field">Tendenz
-            <select id="day-trend"><option value="">–</option><option value="up">↗ steigend</option><option value="steady">→ gleich</option><option value="down">↘ fallend</option></select>
-          </label>
-        </div>
-        <div class="wx-fetch">
-          <div class="wx-fetch-row">
-            <button id="wx-fetch-btn" class="btn btn-secondary" type="button">🌤️ Wetter aus GPX holen</button>
-            <label class="field">Messpunkte
-              <select id="wx-interval"><option value="2">alle 2 Std.</option><option value="3" selected>alle 3 Std.</option><option value="4">alle 4 Std.</option></select>
-            </label>
-          </div>
-          <p id="wx-status" class="hint"></p>
-          <ol id="wx-samples" class="wx-samples" hidden></ol>
-        </div>
+        <label class="field">Highlight des Tages (optional, Schlussbild)
+          <input id="day-highlight" type="text" maxlength="60" placeholder="z. B. Gipfel Plose, Hütte, Lieblingsabfahrt" autocomplete="off" />
+        </label>
         <label class="field">Text zum Tag (Schlussbild)
-          <textarea id="day-text" rows="4" maxlength="400" placeholder="Was war heute besonders?"></textarea>
+          <textarea id="day-text" rows="4" maxlength="400" placeholder="Was war heute besonders? Schnee, Wetter, Stimmung …"></textarea>
         </label>
-        <div class="field">Route (GPX aus Navionics)
+        <div class="field">Route (GPX aus deiner Ski-App)
           <label class="btn btn-secondary" for="gpx-input">🗺️ GPX-Datei laden</label>
           <input id="gpx-input" type="file" hidden />
           <p id="gpx-status" class="hint" hidden></p>
@@ -90,46 +56,6 @@
             <button id="gpx-remove" class="icon-btn" aria-label="Route entfernen">✕</button>
           </div>
         </div>
-        <details class="sub-card" id="log-box">
-          <summary>📓 Logbuch: Motor, Tanks, Batterie <span id="log-count" class="hint"></span></summary>
-          <p class="hint">Für das Törnlogbuch (PDF). Alles freiwillig, bleibt auf dem Handy. Nach dem Speichern des Tagesfilms kannst du hier weiter eintragen, es wird übernommen.</p>
-          <h3 class="sub-head">Motorstunden</h3>
-          <div class="eng-row" id="log-handover-box">
-            <label class="field"><span data-l1="Zählerstand bei der Bootsübernahme (einmal pro Törn)" data-l2="Backbord bei Übernahme">Zählerstand bei der Bootsübernahme (einmal pro Törn)</span><input id="log-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
-            <label class="field twin-only">Steuerbord bei Übernahme<input id="log-handover2" type="text" inputmode="decimal" placeholder="z. B. 1150" /></label>
-          </div>
-          <div class="eng-row">
-            <label class="field"><span data-l1="Zählerstand am Abend" data-l2="Backbord am Abend">Zählerstand am Abend</span><input id="log-eng-end" type="text" inputmode="decimal" placeholder="z. B. 1208" /></label>
-            <label class="field twin-only">Steuerbord am Abend<input id="log-eng-end2" type="text" inputmode="decimal" placeholder="z. B. 1157" /></label>
-          </div>
-          <p id="log-eng-hint" class="hint"></p>
-          <h3 class="sub-head">Diesel und Wasser am Abend</h3>
-          <div class="lang-row">
-            <label class="field">Diesel-Tank<select id="log-fuel"><option value="">–</option><option value="100">voll</option><option value="75">¾</option><option value="50">½</option><option value="25">¼</option><option value="10">Reserve</option></select></label>
-            <label class="field">getankt (Liter)<input id="log-fuel-added" type="text" inputmode="decimal" placeholder="0" /></label>
-          </div>
-          <div class="lang-row">
-            <label class="field">Wasser-Tank<select id="log-water"><option value="">–</option><option value="100">voll</option><option value="75">¾</option><option value="50">½</option><option value="25">¼</option><option value="10">Reserve</option></select></label>
-            <label class="field">getankt (Liter)<input id="log-water-added" type="text" inputmode="decimal" placeholder="0" /></label>
-          </div>
-          <h3 class="sub-head">Batterie (Verbraucher)</h3>
-          <div class="seg log-unit" role="group" aria-label="Einheit">
-            <button type="button" class="seg-btn" data-unit="V">Volt</button><button type="button" class="seg-btn" data-unit="%">Prozent</button>
-          </div>
-          <div class="lang-row">
-            <label class="field">morgens<input id="log-batt-morning" type="text" inputmode="decimal" placeholder="z. B. 12,7" /></label>
-            <label class="field">abends<input id="log-batt-evening" type="text" inputmode="decimal" placeholder="z. B. 12,4" /></label>
-          </div>
-          <p id="log-batt-hint" class="hint" hidden></p>
-          <label class="field">Liegeplatz über Nacht
-            <select id="log-berth" class="wide-select"><option value="">–</option><option value="marina">⚓ Marina / Hafen</option><option value="buoy">🔴 Boje</option><option value="anchor">⚓ vor Anker</option><option value="underway">🌙 unterwegs (Nachtfahrt)</option></select>
-          </label>
-          <button id="log-anchor-btn" class="btn btn-secondary" type="button">⚓ Notiz zum Ankerplatz</button>
-          <p id="log-anchor-hint" class="hint" hidden></p>
-          <label class="field">Bemerkungen (besondere Vorkommnisse)
-            <textarea id="log-notes" rows="3" maxlength="600" placeholder="z. B. Impeller gewechselt, Reff 1 ab 15 Uhr, Ankerwache 2–4 Uhr"></textarea>
-          </label>
-        </details>
       </section>
 
       <section class="card step-sec" id="sec-media" data-step="media">
@@ -144,7 +70,7 @@
       <section class="card" id="ai-card" hidden>
         <h2>✨ KI-Helfer</h2>
         <label class="field">Stichworte zum Tag (optional)
-          <textarea id="ai-keywords" rows="2" maxlength="300" placeholder="z. B. Delfine, Badestopp, Gewitter am Abend"></textarea>
+          <textarea id="ai-keywords" rows="2" maxlength="300" placeholder="z. B. Neuschnee, Sonne, Einkehr auf der Hütte"></textarea>
         </label>
         <label class="field">Ton
           <select id="ai-tone" class="wide-select"></select>
@@ -157,7 +83,7 @@
         </div>
         <button id="ai-suggest" class="btn btn-primary" type="button">✨ Texte vorschlagen</button>
         <button id="ai-translate" class="btn btn-secondary" type="button" hidden>🌐 Texte in die zweite Sprache übersetzen</button>
-        <button id="ai-fact" class="btn btn-secondary" type="button">💡 Kurzinfo zur Bucht</button>
+        <button id="ai-fact" class="btn btn-secondary" type="button">💡 Kurzinfo zum Highlight</button>
         <p id="ai-status" class="hint" hidden></p>
         <div id="ai-variants" class="ai-variants"></div>
         <button id="ai-undo" class="btn btn-secondary" type="button" hidden>↩️ Rückgängig</button>
@@ -185,11 +111,8 @@
           </label>
         </div>
         <p class="hint" id="lang-hint"></p>
-        <label class="field">Boot auf der Karte
-          <select id="boat-kind" class="wide-select"><option value="mono">⛵ Segelboot</option><option value="cat">Katamaran</option></select>
-        </label>
         <label class="field">Kartenstil
-          <select id="map-style" class="wide-select"><option value="seekarte">🗺️ Seekarte (hell)</option><option value="nacht">🌙 Nacht (dunkel)</option></select>
+          <select id="map-style" class="wide-select"><option value="schnee">❄️ Schnee (hell)</option><option value="nacht">🌙 Nacht (dunkel)</option></select>
         </label>
         <label class="check"><input type="checkbox" id="map-photos" checked /> 📍 Fotos auf der Karte zeigen</label>
         <p class="hint" id="map-photos-hint">Fotos poppen an der Stelle auf, an der sie entstanden sind (nach Aufnahmezeit und GPX).</p>
@@ -198,7 +121,7 @@
         <p class="hint">Die Vorschau zeigt den ganzen Film in halber Auflösung und etwas ruckeliger, ist dafür viel schneller fertig. Nur zum Anschauen, sie wird nicht gespeichert.</p>
         <div class="story-box" id="story-box">
           <h3>📸 Story-Bild</h3>
-          <p class="hint">Ein Standbild für WhatsApp-Status oder Instagram: dein Foto, darauf Datum, Route und Zahlen des Tages. Geht ohne Video.</p>
+          <p class="hint">Ein Standbild für WhatsApp-Status oder Instagram: dein Foto, darauf Datum, Skigebiet, Route und Zahlen des Tages. Geht ohne Video.</p>
           <button id="story-btn" class="btn btn-secondary" type="button" disabled>📸 Story-Bild erstellen</button>
           <div id="story-out" hidden>
             <img id="story-img" class="story-img" alt="Story-Bild" />
@@ -220,11 +143,11 @@
       <div class="view" data-view="toern" hidden>
         <div class="view-home">
         <section class="card">
-          <label class="field">Törn
+          <label class="field">Urlaub
           <select id="toern-select"></select>
         </label>
         <div id="toern-new" class="row-new" hidden>
-          <input id="toern-new-name" type="text" maxlength="60" placeholder="Name, z. B. Kroatien 2026" />
+          <input id="toern-new-name" type="text" maxlength="60" placeholder="Name, z. B. Dolomiten 2027" />
           <button id="toern-new-btn" class="btn btn-secondary small">Anlegen</button>
         </div>
         <ol id="toern-days" class="photo-list toern-days"></ol>
@@ -232,21 +155,15 @@
         </section>
         <div id="toern-result-slot"></div>
         <div class="tiles">
-          <button class="tile big" type="button" data-open="gesamt-box"><span class="e">🎞️</span><b>Gesamtfilm erstellen</b><small id="gesamt-sub">Alle Tage mit Gesamtroute, Crew, Musik und Abspann</small></button>
-
-          <button class="tile" type="button" data-open="logbook-box"><span class="e">📖</span><b>Logbuch</b><small>PDF mit Wetter, Motor, Tanks</small></button>
-          <button class="tile" type="button" data-open="cert-box"><span class="e">🏅</span><b>Meilennachweis</b><small>für dich, einzelne oder alle; Yacht-Daten</small></button>
-
-          <button class="tile" type="button" data-open="ait-box"><span class="e">✨</span><b>KI-Texte</b><small>Logbuch, Blog, WhatsApp, Einladung</small></button>
-
-          <button class="tile" type="button" data-open="backup-box"><span class="e">💾</span><b>Sicherung</b><small>Törn als ZIP sichern oder laden</small></button>
+          <button class="tile big" type="button" data-open="gesamt-box"><span class="e">🎞️</span><b>Gesamtfilm erstellen</b><small id="gesamt-sub">Alle Tage mit Gesamtroute, Musik und Abspann</small></button>
+          <button class="tile" type="button" data-open="backup-box"><span class="e">💾</span><b>Sicherung</b><small>Urlaub als ZIP sichern oder laden</small></button>
 
         </div>
-        <button id="toern-delete" class="btn btn-secondary" hidden>🗑️ Diesen Törn löschen</button>
+        <button id="toern-delete" class="btn btn-secondary" hidden>🗑️ Diesen Urlaub löschen</button>
         </div>
         <details class="panel" id="gesamt-box">
           <summary>🎞️ Gesamtfilm</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>🎞️ Gesamtfilm</h2></div>
+          <div class="panel-head"><button class="back" type="button" data-back>‹ Urlaub</button><h2>🎞️ Gesamtfilm</h2></div>
           <div class="field">Musik (optional)
           <label class="btn btn-secondary" for="music-input">🎵 Musik wählen</label>
           <input id="music-input" type="file" accept="audio/*" hidden />
@@ -256,365 +173,53 @@
           </div>
           <p class="hint">Wird an die Filmlänge angepasst: gekürzt oder wiederholt, mit Ein- und Ausblenden. Ohne Musik bleibt der Film stumm.</p>
         </div>
-          <label class="check"><input type="checkbox" id="crew-toggle" /> Crew am Anfang zeigen (nach dem Titel)</label>
-        <label class="check"><input type="checkbox" id="thanks-toggle" /> Abspann mit Dankeschön und QR-Code</label>
+        <label class="check"><input type="checkbox" id="thanks-toggle" /> Abspann mit Logo, Webseite und QR-Code zur Dankeseite</label>
+        <p class="hint">Standardmäßig aus. Name, Webseite und Dankeseite stellst du unter „Mehr → Über mich“ ein.</p>
         <button id="toern-render-btn" class="btn btn-primary">🎬 Gesamtfilm erstellen</button>
           <button id="toern-preview-btn" class="btn btn-secondary" type="button">⚡ Schnelle Vorschau</button>
         </details>
-        <details class="panel" id="logbook-box">
-          <summary>📖 Logbuch</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>📖 Logbuch</h2></div>
-          <p class="hint">Eine Seite pro Tag mit Route, Wetter, Motor, Tanks, Batterie und deinem Tagestext, vorne die Summen. Geht ohne KI.</p>
-          <h3 class="sub-head">Motorstunden der Yacht</h3>
-          <div class="lang-row">
-            <label class="field"><span data-l1="bei Übernahme" data-l2="Backbord bei Übernahme">bei Übernahme</span><input id="lb-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
-            <label class="field"><span data-l1="bei Rückgabe" data-l2="Backbord bei Rückgabe">bei Rückgabe</span><input id="lb-returned" type="text" inputmode="decimal" placeholder="optional" /></label>
-          </div>
-          <div class="lang-row" id="lb-twin" hidden>
-            <label class="field">Steuerbord bei Übernahme<input id="lb-handover2" type="text" inputmode="decimal" placeholder="z. B. 1150" /></label>
-            <label class="field">Steuerbord bei Rückgabe<input id="lb-returned2" type="text" inputmode="decimal" placeholder="optional" /></label>
-          </div>
-          <p id="lb-engine-hint" class="hint"></p>
-          <label class="field">Sprache
-            <select id="lb-lang" class="wide-select"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
-          </label>
-          <button id="lb-btn" class="btn btn-primary" type="button">📖 Logbuch als PDF</button>
-          <p id="lb-status" class="hint" hidden></p>
-          <div id="lb-pdf" class="lang-row" hidden>
-            <button id="lb-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-            <button id="lb-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-          </div>
-          <p class="hint">Mit KI-Schlüssel kann die KI unter ✨ KI-Texte die Tageseinträge auch ausformulieren.</p>
-        </details>
-        <details class="panel" id="cert-box">
-          <summary>🏅 Meilennachweis</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>🏅 Meilennachweis</h2></div>
-          <h3 class="sub-head">Yacht dieses Törns</h3>
-          <label class="field">Yachtname<input id="y-name" type="text" maxlength="60" /></label>
-          <div class="lang-row">
-            <label class="field">Typ<input id="y-type" type="text" maxlength="60" placeholder="z. B. Bavaria 46" /></label>
-            <label class="field">Länge<input id="y-length" type="text" maxlength="20" placeholder="z. B. 14,3 m" /></label>
-          </div>
-          <div class="lang-row">
-            <label class="field">Flagge<input id="y-flag" type="text" maxlength="40" placeholder="z. B. Italien" /></label>
-            <label class="field">Heimathafen<input id="y-port" type="text" maxlength="60" /></label>
-          </div>
-          <h3 class="sub-head">Für wen?</h3>
-          <label class="field" id="c-pick-box">Aus der Crew
-            <select id="c-pick"></select>
-          </label>
-          <label class="field">Name<input id="c-name" type="text" maxlength="60" placeholder="Vor- und Nachname" autocomplete="off" /></label>
-          <div class="lang-row">
-            <label class="field">Funktion
-              <select id="c-fn"><option value="crew">Crewmitglied</option><option value="coskipper">Co-Skipper</option><option value="watch">Wachführer</option><option value="navigator">Navigator</option></select>
-            </label>
-            <label class="field">Sprache
-              <select id="c-lang"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
-            </label>
-          </div>
-          <label class="field">Ort der Ausstellung<input id="c-place" type="text" maxlength="60" /></label>
-          <div class="field">Tage an Bord
-            <div id="c-days" class="cert-days"></div>
-          </div>
-          <button id="c-btn" class="btn btn-primary">📄 Meilennachweis erstellen</button>
-          <button id="c-all" class="btn btn-secondary" hidden>📄 Für die ganze Crew erstellen</button>
-          <p id="c-status" class="hint"></p>
-          <div id="c-result" class="lang-row" hidden>
-            <button id="c-share" class="btn btn-secondary">📤 Teilen</button>
-            <button id="c-download" class="btn btn-secondary">⬇️ Speichern</button>
-          </div>
-        </details>
-        <details class="panel" id="ait-box" hidden>
-          <summary>✨ KI-Texte zum Törn</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>✨ KI-Texte zum Törn</h2></div>
-          <p class="hint">Schreibt aus den gespeicherten Tagen, ihren Texten und Routen. Die Crew erscheint nur mit Vornamen.</p>
-          <label class="field">Sprache
-            <select id="ait-lang" class="wide-select">
-              <option value="de">Deutsch</option>
-              <option value="pl">Polski</option>
-              <option value="en">English</option>
-            </select>
-          </label>
-          <button id="ait-whatsapp" class="btn btn-secondary" type="button">💬 WhatsApp-Nachricht an die Crew</button>
-          <button id="ait-blog" class="btn btn-secondary" type="button">📝 Törnbericht für den Blog</button>
-          <button id="ait-social" class="btn btn-secondary" type="button">📱 Text für Instagram und Facebook</button>
-          <button id="ait-titles" class="btn btn-secondary" type="button">🏷️ Titel für den Gesamtfilm vorschlagen</button>
-          <button id="ait-logbook" class="btn btn-secondary" type="button">📓 Törnlogbuch als PDF</button>
-          <h3 class="ait-head">Vor dem Törn</h3>
-          <p class="hint">Beide nutzen die „Infos zum Törn“ aus Crew → 🧭 Crew-Briefing.</p>
-          <button id="ait-invite" class="btn btn-secondary" type="button">📨 Einladung zum nächsten Törn</button>
-          <button id="ait-briefing" class="btn btn-secondary" type="button">🧭 Crew-Briefing mit KI-Begrüßung</button>
-          <p class="hint">Wie das Briefing ohne KI (feste Packliste und Bordregeln), dazu schreibt die KI Begrüßung, Treffpunkt, Ablauf und Bordkasse aus deinen Infos.</p>
-          <h3 class="ait-head">Jahresrückblick</h3>
-          <div class="lang-row">
-            <select id="ait-year" aria-label="Jahr"></select>
-            <button id="ait-year-btn" class="btn btn-secondary small" type="button">📅 Blogartikel zum Jahr</button>
-          </div>
-          <div id="ait-pdf" class="lang-row" hidden>
-            <button id="ait-pdf-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-            <button id="ait-pdf-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-          </div>
-          <p id="ait-status" class="hint" hidden></p>
-          <div id="ait-title-list" class="ai-variants"></div>
-          <textarea id="ait-out" rows="10" hidden></textarea>
-          <div id="ait-actions" class="lang-row" hidden>
-            <button id="ait-copy" class="btn btn-secondary small" type="button">📋 Kopieren</button>
-            <button id="ait-share" class="btn btn-secondary small" type="button">📤 Teilen</button>
-          </div>
-          <button id="ait-html" class="btn btn-secondary small" type="button" hidden>⬇️ Als HTML für den Blog speichern</button>
-        </details>
         <details class="panel" id="backup-box">
           <summary>💾 Sicherung</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>💾 Sicherung</h2></div>
+          <div class="panel-head"><button class="back" type="button" data-back>‹ Urlaub</button><h2>💾 Sicherung</h2></div>
           <div class="field">Sicherung
-          <button id="backup-btn" class="btn btn-secondary">💾 Törn sichern</button>
+          <button id="backup-btn" class="btn btn-secondary">💾 Urlaub sichern</button>
           <label id="restore-label" class="btn btn-secondary" for="restore-input">📂 Sicherung laden</label>
           <input id="restore-input" type="file" accept=".zip,application/zip" hidden />
-          <p id="backup-status" class="hint">Legt alle Tagesfilme dieses Törns als eine ZIP-Datei in den Download-Ordner. Enthält auch alle „Meine Ankerplätze“ mit Notizen (aus allen Törns). Am besten zusätzlich in Google Drive o. Ä. ablegen, dann gehen Filme und Notizen auch nicht verloren, wenn Chrome seine Daten löscht.</p>
+          <p id="backup-status" class="hint">Legt alle Tagesfilme dieses Urlaubs mit Routen und Texten als eine ZIP-Datei in den Download-Ordner. Am besten zusätzlich in Google Drive o. Ä. ablegen, dann gehen die Filme auch nicht verloren, wenn Chrome seine Daten löscht.</p>
         </div>
           <div class="archive-box" id="archive-box">
             <h3>📦 Filme auslagern</h3>
-            <p class="hint">Macht Platz auf dem Handy: Nur die Videos dieses Törns werden aus der App gelöscht. Routen, Logbuch, Meilenkonto, Meilennachweis und Ankerplätze bleiben vollständig. Für einen neuen Gesamtfilm lädst du einfach die Sicherung, dann sind die Videos zurück.</p>
+            <p class="hint">Macht Platz auf dem Handy: Nur die Videos dieses Urlaubs werden aus der App gelöscht. Routen und Texte bleiben vollständig. Für einen neuen Gesamtfilm lädst du einfach die Sicherung, dann sind die Videos zurück.</p>
             <p class="hint" id="archive-hint"></p>
-            <button id="archive-btn" class="btn btn-secondary" type="button">📦 Filme dieses Törns auslagern</button>
-          </div>
-        </details>
-        
-      </div>
-      <div class="view" data-view="crew" hidden>
-        <div class="view-home">
-        <section class="card crew-home" id="crew-box">
-          <h2>👥 Crew <span id="crew-count" class="hint"></span></h2>
-          <p class="hint">Einmal pro Törn eintragen. Die Namen erscheinen im Abspann des Gesamtfilms, und die Meilennachweise lassen sich für alle auf einmal erstellen. Du als Skipper stehst automatisch dabei.</p>
-          <div class="lang-row">
-            <label id="crew-file-btn" class="btn btn-secondary small" for="crew-file">📋 Crew aus Tabelle laden</label>
-            <button id="crew-paste-btn" class="btn btn-secondary small" type="button">📝 Text einfügen</button>
-          </div>
-          <input id="crew-file" type="file" accept=".html,.htm,.txt,.csv,.tsv,.xlsx,text/html,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
-          <div id="crew-paste-box" hidden>
-            <label class="field">Tabelle hier einfügen (z. B. aus Excel, Google Tabellen oder einer Webseite markiert und kopiert)
-              <textarea id="crew-paste" rows="5" placeholder="Nachname;Vorname;Geburtsdatum;Telefon;E-Mail"></textarea>
-            </label>
-            <button id="crew-paste-read" class="btn btn-secondary small" type="button">Lesen</button>
-          </div>
-          <p class="hint">Geht mit der Datei vom Buchungsportal, Excel (.xlsx), CSV oder kopiertem Text. Die Spalten erkennt die App an den Überschriften, die Reihenfolge ist egal. „Nachname, Vorname“ in einer Spalte geht auch. <button id="crew-template" class="link-btn" type="button">Vorlage herunterladen</button></p>
-          <p id="crew-import-status" class="hint" hidden></p>
-          <div id="crew-import" class="crew-import" hidden>
-            <p id="crew-import-info" class="hint"></p>
-            <ul id="crew-import-list" class="crew-import-list"></ul>
-            <div class="lang-row">
-              <button id="crew-import-replace" class="btn btn-primary small" type="button">✓ Als Crew übernehmen</button>
-              <button id="crew-import-merge" class="btn btn-secondary small" type="button">➕ Zur Crew dazu</button>
-            </div>
-            <button id="crew-import-cancel" class="btn btn-secondary small" type="button">Abbrechen</button>
-          </div>
-          <ol id="crew-list" class="crew-list"></ol>
-          <button id="crew-add" class="btn btn-secondary" type="button">➕ Crewmitglied</button>
-          <p class="hint">🔒 Telefon, E-Mail, Geburtsdatum und Ausweis bleiben auf diesem Handy. Sie kommen nicht in Filme und gehen nicht an die KI. Der 💬-Knopf öffnet WhatsApp direkt mit der Nummer, ohne dass du einen Kontakt speichern musst.</p>
-        </section>
-        <div class="tiles">
-          <button class="tile" type="button" data-open="brief-box"><span class="e">🧭</span><b>Crew-Briefing</b><small>Bordregeln und Packliste als PDF</small></button>
-
-          <button class="tile" type="button" data-open="gal-box"><span class="e">🍳</span><b>Kombüsenplan</b><small>zum Ausdrucken</small></button>
-
-          <button class="tile" type="button" data-open="cl-box"><span class="e">🛂</span><b>Crewliste</b><small>Ein- und Ausklarieren</small></button>
-
-        </div>
-        </div>
-        <details class="panel" id="brief-box">
-          <summary>🧭 Crew-Briefing</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Crew</button><h2>🧭 Crew-Briefing</h2></div>
-          <p class="hint">PDF für die Crew vor dem Törn: Törndaten, deine Infos, Bordregeln und die feste Packliste zum Abhaken. Geht ohne KI, in Deutsch, Polnisch oder Englisch.</p>
-          <label class="field">Infos zum Törn
-            <textarea id="brief-info" rows="4" maxlength="1500" placeholder="z. B. 12.–19.9.2027, Kroatien ab Marina Kaštela, Treffen Samstag 15 Uhr am Steg C, Bordkasse 150 € pro Person"></textarea>
-          </label>
-          <label class="field">Sprache
-            <select id="brief-lang" class="wide-select"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
-          </label>
-          <button id="brief-btn" class="btn btn-secondary" type="button">📋 Crew-Briefing als PDF</button>
-          <p id="brief-status" class="error" hidden></p>
-          <div id="brief-pdf" class="lang-row" hidden>
-            <button id="brief-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-            <button id="brief-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-          </div>
-          <section class="so-sec" id="so-sec">
-            <h3>✍️ Einweisung bestätigen</h3>
-            <p class="hint">Nach der Sicherheitseinweisung am ersten Tag unterschreibt jede Person auf deinem Handy. Datum und Uhrzeit trägt die App selbst ein.</p>
-            <label class="field">Einweisung am<input id="so-at" type="datetime-local" /></label>
-            <label class="field">Ort<input id="so-place" type="text" maxlength="60" placeholder="z. B. Marina Kaštela" /></label>
-            <details class="so-topics" id="so-topics">
-              <summary><span id="so-topics-sum">✓ Punkte</span><span class="so-edit">ändern</span></summary>
-              <div id="so-topic-list" class="so-topic-list"></div>
-              <p id="so-lock" class="hint" hidden>Nach der ersten Unterschrift stehen die Punkte fest. Zum Ändern unten alle Unterschriften löschen.</p>
-            </details>
-            <div class="so-prog"><i id="so-bar"></i></div>
-            <p id="so-count" class="hint so-count"></p>
-            <div id="so-list"></div>
-            <p id="so-empty" class="hint" hidden>Trag zuerst die Crew ein (Crew → Crew-Liste oben).</p>
-            <button id="so-pdf-btn" class="btn btn-secondary" type="button">📄 Bestätigung als PDF</button>
-            <p id="so-status" class="hint" hidden></p>
-            <div id="so-pdf" class="lang-row" hidden>
-              <button id="so-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-              <button id="so-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-            </div>
-            <p class="hint">🔒 Unterschriften bleiben auf diesem Handy und sind in der Törn-Sicherung. Das PDF hat die Sprache von oben.</p>
-            <button id="so-reset" class="btn btn-secondary small" type="button" hidden>🗑 Alle Unterschriften löschen</button>
-          </section>
-        </details>
-        <details class="panel" id="gal-box">
-          <summary>🍳 Kombüsenplan</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Crew</button><h2>🍳 Kombüsenplan</h2></div>
-          <p class="hint">Vor dem Törn ausdrucken und an Bord aufhängen. Jeder kreuzt an, wann er Frühstück, Kochen oder Spülen übernimmt. Du als Skipper bist nicht eingeplant.</p>
-          <div class="lang-row">
-            <label class="field">Erster Tag<input id="gal-start" type="date" /></label>
-            <label class="field">Tage<input id="gal-days" type="number" min="1" max="21" inputmode="numeric" /></label>
-          </div>
-          <label class="check"><input type="checkbox" id="gal-breakfast" /> Frühstück einplanen</label>
-          <div class="lang-row gal-n">
-            <label class="field">Leute fürs Frühstück<input id="gal-bn" type="number" min="1" max="4" inputmode="numeric" /></label>
-            <label class="field">Leute zum Kochen<input id="gal-cook" type="number" min="1" max="4" inputmode="numeric" /></label>
-            <label class="field">Leute zum Spülen<input id="gal-wash" type="number" min="1" max="4" inputmode="numeric" /></label>
-          </div>
-          <label class="check"><input type="checkbox" id="gal-spare" /> Leere Spalte für Nachzügler</label>
-          <label class="field">Sprache
-            <select id="gal-lang" class="wide-select"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
-          </label>
-          <p id="gal-info" class="hint"></p>
-          <button id="gal-btn" class="btn btn-secondary" type="button">🖨️ Kombüsenplan als PDF</button>
-          <div id="gal-pdf" class="lang-row" hidden>
-            <button id="gal-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-            <button id="gal-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-          </div>
-        </details>
-        <details class="panel" id="cl-box">
-          <summary>🛂 Crewliste für Behörden</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Crew</button><h2>🛂 Crewliste für Behörden</h2></div>
-          <p class="hint">Zum Ein- und Ausklarieren oder für Charter und Hafen: Yacht, Skipper und Crew mit Geburtsdatum, Nationalität und Ausweisnummer, dazu deine Unterschrift. Spaltenköpfe immer auch auf Englisch.</p>
-          <div class="lang-row">
-            <label class="field">Anlass
-              <select id="cl-kind"><option value="list">Crewliste</option><option value="in">Einklarieren</option><option value="out">Ausklarieren</option></select>
-            </label>
-            <label class="field">Datum<input id="cl-date" type="date" /></label>
-          </div>
-          <label class="field">Hafen (optional)<input id="cl-port" type="text" maxlength="60" placeholder="z. B. Marina Kaštela" /></label>
-          <label class="field">Sprache
-            <select id="cl-lang" class="wide-select"><option value="de">Deutsch + Englisch</option><option value="pl">Polski + English</option><option value="en">English</option></select>
-          </label>
-          <p id="cl-info" class="hint" hidden></p>
-          <button id="cl-btn" class="btn btn-secondary" type="button">🛂 Crewliste als PDF</button>
-          <div id="cl-pdf" class="lang-row" hidden>
-            <button id="cl-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-            <button id="cl-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
+            <button id="archive-btn" class="btn btn-secondary" type="button">📦 Filme dieses Urlaubs auslagern</button>
           </div>
         </details>
         
       </div>
       <div class="view" data-view="mehr" hidden>
         <div class="view-home">
-        <details class="card" id="miles-card" open>
-        <summary>📊 Meilenkonto (alle Törns)</summary>
-        <h2>📊 Meilenkonto</h2>
-        <div id="mi-sum" class="miles-sum"></div>
-        <label class="field">Jahr
-          <select id="mi-year" class="wide-select"></select>
-        </label>
-        <ol id="mi-list" class="miles-list"></ol>
-        <label class="field">Übertrag aus früheren Törns (sm, optional)
-          <input id="mi-carry" type="number" min="0" step="1" inputmode="numeric" placeholder="z. B. 1200" />
-        </label>
-        <p class="hint">Meilen von Törns vor Törnclip. Zählt nur bei „Alle Jahre“ mit.</p>
-        <div class="lang-row">
-          <label class="field">Sprache
-            <select id="mi-lang"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
-          </label>
-          <label class="field">Ort<input id="mi-place" type="text" maxlength="60" placeholder="z. B. Berlin" /></label>
-        </div>
-        <button id="mi-btn" class="btn btn-secondary" type="button">📄 Meilenkonto als PDF</button>
-        <p id="mi-err" class="error" hidden></p>
-        <div id="mi-pdf" class="lang-row" hidden>
-          <button id="mi-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-          <button id="mi-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-        </div>
-      </details>
-        <div class="tiles">
-          <button class="tile big" type="button" data-open="anchor-box"><span class="e">⚓</span><b>Meine Ankerplätze</b><small id="anchor-sub">Alle Buchten aus allen Törns, mit deinen Notizen</small></button>
-        </div>
         <p class="list-head">Einstellungen</p>
         <div class="card menu-list">
-          <button type="button" class="menu-item" data-open="skipper-card">👤 Skipper, Lizenz und Unterschrift<span>›</span></button>
+          <button type="button" class="menu-item" data-open="owner-card">👤 Über mich (Abspann, Webseite)<span>›</span></button>
           <button type="button" class="menu-item" data-open="ai-settings">🤖 KI-Helfer<span id="ai-state">›</span></button>
         </div>
         <footer class="foot" id="foot"></footer>
             </div>
-        <details class="panel" id="anchor-box">
-          <summary>⚓ Meine Ankerplätze</summary>
-          <div id="anc-home">
-            <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>⚓ Meine Ankerplätze</h2></div>
-            <div class="anc-filters">
-              <select id="anc-toern" aria-label="Törn"></select>
-              <select id="anc-wind" aria-label="Wind"><option value="">Wind: alle</option><option value="N">Wind aus N</option><option value="NE">Wind aus NO</option><option value="E">Wind aus O</option><option value="SE">Wind aus SO</option><option value="S">Wind aus S</option><option value="SW">Wind aus SW</option><option value="W">Wind aus W</option><option value="NW">Wind aus NW</option></select>
-            </div>
-            <div class="anc-map" id="anc-map"></div>
-            <div class="anc-legend" id="anc-legend"></div>
-            <p class="hint" id="anc-empty" hidden>Noch keine Ankerplätze. Sie entstehen von selbst aus jedem gespeicherten Tag mit GPX-Route: Ende der Route, Name aus „Bucht“ oder „Ziel“, Liegeplatz aus dem Logbuch.</p>
-            <h3 class="anc-count" id="anc-count"></h3>
-            <ul class="anc-list" id="anc-list"></ul>
-            <button id="anc-pdf-btn" class="btn btn-secondary" type="button">📖 Revierhandbuch als PDF</button>
-            <p id="anc-status" class="hint"></p>
-            <div id="anc-pdf" class="lang-row" hidden>
-              <button id="anc-share" class="btn btn-primary small" type="button">📤 Teilen</button>
-              <button id="anc-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
-            </div>
-          </div>
-          <div id="anc-detail" hidden></div>
-          <div id="anc-edit" hidden></div>
-        </details>
-        <details class="panel" id="skipper-card">
-          <summary>👤 Skipper, Abspann und Lizenz</summary>
-          <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>👤 Skipper, Abspann und Lizenz</h2></div>
-          <label class="field">Name<input id="sk-name" type="text" maxlength="40" /></label>
-        <label class="field">E-Mail<input id="sk-email" type="text" maxlength="80" inputmode="email" /></label>
-        <label class="field">Webseite<input id="sk-website" type="text" maxlength="80" inputmode="url" /></label>
-        <label class="field">PayPal.me-Name<input id="sk-paypal" type="text" maxlength="40" /></label>
-        <label class="field">Dankeseite (Ziel des QR-Codes)<input id="sk-thanks-url" type="text" maxlength="200" inputmode="url" /></label>
-        <label class="check"><input type="checkbox" id="sk-contact" /> Kleinen Kontakthinweis auf dem Schlussbild der Tagesfilme zeigen</label>
-        <h3 class="sub-head">Für den Meilennachweis</h3>
-        <label class="field">Vollständiger Name<input id="sk-full-name" type="text" maxlength="80" /></label>
-        <div class="lang-row">
-          <label class="field">Höchste Lizenz<input id="sk-licence" type="text" maxlength="40" /></label>
-          <label class="field">Lizenz-Nr. (optional)<input id="sk-licence-no" type="text" maxlength="40" /></label>
-        </div>
-        <h3 class="sub-head">Für die Crewliste (Ein- und Ausklarieren)</h3>
-        <div class="lang-row">
-          <label class="field">Geburtsdatum<input id="sk-birth" type="date" /></label>
-          <label class="field">Nationalität<input id="sk-nationality" type="text" maxlength="40" /></label>
-        </div>
-        <label class="field">Ausweis- oder Passnr.<input id="sk-doc" type="text" maxlength="40" /></label>
-        <label class="field">Ländervorwahl für Telefonnummern ohne +<input id="sk-cc" type="text" maxlength="4" inputmode="numeric" /></label>
-        <p class="hint">Bleibt nur auf diesem Handy.</p>
-        <div class="field">Unterschrift
-          <canvas id="sig-pad" class="sig-pad" width="900" height="300" aria-label="Hier mit dem Finger unterschreiben"></canvas>
-          <p class="hint">Mit dem Finger ins Feld unterschreiben oder ein Foto der Unterschrift (auf weißem Papier) laden. Bleibt nur auf diesem Handy.</p>
-          <div class="lang-row">
-            <button id="sig-clear" class="btn btn-secondary" type="button">✕ Löschen</button>
-            <label class="btn btn-secondary" for="sig-input">📷 Foto laden</label>
-          </div>
-          <input id="sig-input" type="file" accept="image/*" hidden />
-        </div>
-        <h3 class="sub-head">Für das Crew-Briefing</h3>
-        <label class="field">Zusätzlich zur festen Packliste (optional, ein Eintrag pro Zeile)
-          <textarea id="sk-pack" rows="6" maxlength="3000" placeholder="Sägemesser"></textarea>
-        </label>
-        <label class="field">Zusätzliche Bordregeln (optional, ein Eintrag pro Zeile)
-          <textarea id="sk-rules" rows="6" maxlength="3000" placeholder="Rettungsweste nachts und ab 4 Bft&#10;Nie allein an Deck in der Nacht&#10;Gasventil nach dem Kochen schließen"></textarea>
-        </label>
-        <label class="check" hidden><input type="checkbox" id="sk-ai-extras" /> KI darf beide Listen um Fehlendes ergänzen</label>
-        <p class="hint">Die feste Packliste ist in die App eingebaut (Deutsch, Polnisch, Englisch). Was du hier einträgst, kommt in jedem Briefing unter „Außerdem“ dazu, genau so wie geschrieben.</p>
+        <details class="panel" id="owner-card">
+          <summary>👤 Über mich</summary>
+          <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>👤 Über mich</h2></div>
+          <p class="hint">Für den optionalen Abspann im Gesamtfilm und den Kontakthinweis. Bleibt nur auf diesem Handy.</p>
+          <label class="field">Name<input id="ow-name" type="text" maxlength="40" /></label>
+          <label class="field">E-Mail (optional)<input id="ow-email" type="text" maxlength="80" inputmode="email" /></label>
+          <label class="field">Webseite<input id="ow-website" type="text" maxlength="80" inputmode="url" /></label>
+          <label class="field">PayPal.me-Name (optional)<input id="ow-paypal" type="text" maxlength="40" /></label>
+          <label class="field">Dankeseite (Ziel des QR-Codes, optional)<input id="ow-thanks-url" type="text" maxlength="200" inputmode="url" /></label>
+          <label class="check"><input type="checkbox" id="ow-contact" /> Kleinen Kontakthinweis auf dem Schlussbild der Tagesfilme zeigen</label>
         </details>
         <details class="panel" id="ai-settings">
           <summary>🤖 KI-Helfer (optional)</summary>
           <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>🤖 KI-Helfer (optional)</h2></div>
-          <p class="hint">Mit deinem eigenen Anthropic-API-Schlüssel schlägt Claude Haiku 5.5 Texte vor und übersetzt sie. Ohne Schlüssel bleibt alles wie bisher. Der Helfer braucht Internet. Gesendet werden nur verkleinerte Fotos, deine Texte und die Zahlen zur Route, nie Videos, GPX-Spuren oder deine Unterschrift. Der Schlüssel bleibt auf diesem Handy.</p>
+          <p class="hint">Mit deinem eigenen Anthropic-API-Schlüssel schlägt Claude Haiku 5.5 Texte vor und übersetzt sie. Ohne Schlüssel bleibt alles wie bisher. Der Helfer braucht Internet. Gesendet werden nur verkleinerte Fotos, deine Texte und die Zahlen zur Route, nie Videos oder GPX-Spuren. Der Schlüssel bleibt auf diesem Handy.</p>
         <label class="field">API-Schlüssel<input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…" /></label>
         <div class="lang-row">
           <button id="ai-test" class="btn btn-secondary" type="button">🔌 Verbindung testen</button>
@@ -636,11 +241,11 @@
       <button id="share-btn" class="btn btn-secondary">📤 Teilen (WhatsApp, Drive …)</button>
       <div id="save-box" class="save-box">
         <h3>Für den Gesamtfilm aufheben</h3>
-        <label class="field">Törn
+        <label class="field">Urlaub
           <select id="save-toern"></select>
         </label>
-        <input id="save-new-name" type="text" maxlength="60" placeholder="Name des neuen Törns, z. B. Kroatien 2026" hidden />
-        <button id="save-btn" class="btn btn-primary">💾 Tagesfilm im Törn speichern</button>
+        <input id="save-new-name" type="text" maxlength="60" placeholder="Name des neuen Urlaubs, z. B. Dolomiten 2027" hidden />
+        <button id="save-btn" class="btn btn-primary">💾 Tagesfilm im Urlaub speichern</button>
         <p id="save-status" class="hint"></p>
       </div>
     </section>
@@ -658,32 +263,9 @@
     <button id="fab-render" class="fab" type="button" hidden>🎬 Film erstellen</button>
     <nav class="tabbar" id="tabbar" aria-label="Bereiche">
       <button type="button" data-tab="heute" class="on"><span class="pill"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span>Heute</button>
-      <button type="button" data-tab="toern"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2"/><circle cx="19" cy="6" r="2"/><path d="M7 17c4-1 2-6 6-7s3-3 4-3"/></svg></span>Törn</button>
-      <button type="button" data-tab="crew"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c3 0 5 2 5 5"/></svg></span>Crew</button>
+      <button type="button" data-tab="toern"><span class="pill"><svg viewBox="0 0 24 24"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span>Urlaub</button>
       <button type="button" data-tab="mehr"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>Mehr</button>
     </nav>
-    <div id="so-sign" class="so-sign" hidden role="dialog" aria-modal="true">
-      <div class="so-sign-top">
-        <button id="so-cancel" class="so-cancel" type="button">‹ Abbrechen</button>
-        <div class="so-chips" id="so-chips">
-          <button type="button" data-lang="de">DE</button><button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
-        </div>
-      </div>
-      <div class="so-who" id="so-who"></div>
-      <div class="so-meta" id="so-meta"></div>
-      <ul class="so-ul" id="so-ul"></ul>
-      <p class="so-stmt" id="so-stmt"></p>
-      <div class="so-pad">
-        <canvas id="so-canvas" width="900" height="340"></canvas>
-        <div class="so-base"></div>
-        <span class="so-lbl" id="so-lbl"></span>
-      </div>
-      <div class="so-btns">
-        <button id="so-clear" class="btn so-clear" type="button">Löschen</button>
-        <button id="so-ok" class="btn btn-primary" type="button" disabled>✓ Unterschreiben</button>
-      </div>
-      <input id="so-file" type="file" accept="image/*" hidden />
-    </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
