@@ -360,6 +360,7 @@ skContact.addEventListener('change', () => {
 type ResultKind =
   | { kind: 'day'; day: DayInfo; route: RouteData | null; durationSec: number }
   | { kind: 'toern'; name: string; langs: FilmLangs }
+  | { kind: 'preview'; of: 'day' | 'toern' }
   | { kind: 'saved' };
 let resultKind: ResultKind = { kind: 'saved' };
 
@@ -754,9 +755,19 @@ function remove(i: number): void {
 }
 
 renderBtn.addEventListener('click', () => void render());
+const previewBtn = $<HTMLButtonElement>('preview-btn');
+previewBtn.addEventListener('click', () => void render(true));
+const toernPreviewBtn = $<HTMLButtonElement>('toern-preview-btn');
+toernPreviewBtn.addEventListener('click', () => void renderToern(true));
+// Vorschau-Knöpfe folgen den Film-Knöpfen (aktiv/inaktiv)
+for (const [src, dst] of [[renderBtn, previewBtn], [toernRenderBtn, toernPreviewBtn]] as const) {
+  const sync = () => (dst.disabled = src.disabled);
+  new MutationObserver(sync).observe(src, { attributes: true, attributeFilter: ['disabled'] });
+  sync();
+}
 cancelBtn.addEventListener('click', () => abort?.abort());
 
-async function render(): Promise<void> {
+async function render(preview = false): Promise<void> {
   if (busy || items.length === 0) return;
   hideError();
   setBusy(true);
@@ -809,13 +820,13 @@ async function render(): Promise<void> {
       (p) =>
         setProgress(
           p.fraction,
-          `Video wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.frame / VIDEO.fps)} von ${fmtDuration(scene.duration)})`,
+          `${preview ? 'Vorschau' : 'Video'} wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.fraction * scene.duration)} von ${fmtDuration(scene.duration)})`,
         ),
-      { signal: abort.signal },
+      { signal: abort.signal, preview },
     );
-    resultKind = { kind: 'day', day, route: route ?? null, durationSec: scene.duration };
+    resultKind = preview ? { kind: 'preview', of: 'day' } : { kind: 'day', day, route: route ?? null, durationSec: scene.duration };
     const stamp = /^\d{4}-\d{2}-\d{2}$/.test(day.date) ? day.date : todayIso();
-    showResult(res.blob, `toernclip-${stamp}.mp4`, `${res.codec.toUpperCase()} · erstellt in ${Math.round(res.seconds)} s`);
+    showResult(res.blob, `toernclip-${stamp}${preview ? '-vorschau' : ''}.mp4`, `${res.codec.toUpperCase()} · erstellt in ${Math.round(res.seconds)} s`);
   } catch (err) {
     if (err instanceof ExportCancelled) {
       showError('Abgebrochen.');
@@ -843,14 +854,25 @@ function showResult(blob: Blob, name: string, extra: string): void {
   resultVideo.src = resultUrl;
   const mb = (blob.size / 1024 / 1024).toFixed(1);
   resultInfo.textContent = `${resultFile.name} · ${mb} MB${extra ? ' · ' + extra : ''}`;
-  shareBtn.hidden = !canShareFile(resultFile);
+  const isPreview = resultKind.kind === 'preview';
+  shareBtn.hidden = isPreview || !canShareFile(resultFile);
+  downloadBtn.hidden = isPreview;
+  $('download-hint').hidden = isPreview;
+  $('preview-note').hidden = !isPreview;
+  resultCard.dataset.kind = resultKind.kind;
   resultTitle.textContent =
-    resultKind.kind === 'toern' ? '✨ Gesamtfilm fertig' : resultKind.kind === 'day' ? '5. Fertig' : '▶ Gespeicherter Tagesfilm';
+    resultKind.kind === 'toern'
+      ? '✨ Gesamtfilm fertig'
+      : resultKind.kind === 'day'
+        ? '5. Fertig'
+        : resultKind.kind === 'preview'
+          ? resultKind.of === 'day' ? '⚡ Vorschau Tagesfilm' : '⚡ Vorschau Gesamtfilm'
+          : '▶ Gespeicherter Tagesfilm';
   saveBox.hidden = resultKind.kind !== 'day';
   saveStatus.textContent = '';
   saveBtn.disabled = false;
   if (resultKind.kind === 'day') resultSaved = false;
-  placeResult(resultKind.kind === 'day' ? 'heute' : 'toern');
+  placeResult(resultKind.kind === 'day' || (resultKind.kind === 'preview' && resultKind.of === 'day') ? 'heute' : 'toern');
   resultCard.hidden = false;
   resultCard.scrollIntoView({ behavior: 'smooth' });
 }
@@ -941,7 +963,7 @@ saveBtn.addEventListener('click', async () => {
 toernRenderBtn.addEventListener('click', () => void renderToern());
 
 /** Gesamtfilm: Törn-Titel, Gesamtroute, alle Tagesfilme chronologisch, optional Dankeschön und Musik. */
-async function renderToern(): Promise<void> {
+async function renderToern(preview = false): Promise<void> {
   const toern = toernPanel.currentToern();
   const days = toernPanel.days();
   if (busy || !toern || days.length === 0) return;
@@ -998,7 +1020,7 @@ async function renderToern(): Promise<void> {
 
     let audio: AudioBuffer | null = null;
     const music = toernPanel.musicFile;
-    if (music) {
+    if (music && !preview) {
       setProgress(0, 'Musik wird angepasst …');
       audio = await fitMusic(music, scene.duration);
     }
@@ -1007,16 +1029,16 @@ async function renderToern(): Promise<void> {
       (p) =>
         setProgress(
           p.fraction,
-          `Gesamtfilm wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.frame / VIDEO.fps)} von ${fmtDuration(scene.duration)})`,
+          `${preview ? 'Vorschau' : 'Gesamtfilm'} wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.fraction * scene.duration)} von ${fmtDuration(scene.duration)})`,
         ),
-      { signal: abort.signal, audio, target: 'disk' },
+      { signal: abort.signal, audio, target: 'disk', preview },
     );
-    resultKind = { kind: 'toern', name: toern.name, langs: ft.langs };
+    resultKind = preview ? { kind: 'preview', of: 'toern' } : { kind: 'toern', name: toern.name, langs: ft.langs };
     const safe = toern.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'toern';
     const total = routes.length ? formatNm(routes.reduce((n, r) => n + r.distanceNm, 0)) : '';
     showResult(
       res.blob,
-      `toernclip-${safe}.mp4`,
+      `toernclip-${safe}${preview ? '-vorschau' : ''}.mp4`,
       [res.codec.toUpperCase(), res.audioCodec ? `Musik ${res.audioCodec.toUpperCase()}` : 'ohne Ton', total, `erstellt in ${Math.round(res.seconds)} s`]
         .filter(Boolean)
         .join(' · '),

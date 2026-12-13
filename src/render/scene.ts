@@ -106,6 +106,7 @@ export class Scene {
       const ib = active.length - 1;
       const a = active[ia];
       const b = active[ib];
+      // Ebenen immer in voller Größe, damit die Übergänge auch in der Vorschau genau gleich aussehen
       this.layerA ??= makeLayer();
       this.layerB ??= makeLayer();
       this.drawItem(this.layerA, a, frames[ia]);

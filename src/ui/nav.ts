@@ -121,7 +121,10 @@ function stepState(): { day: boolean; media: number; cuts: number; film: boolean
     day: !!(val('day-date') && val('day-start') && val('day-dest')),
     media: document.querySelectorAll('#photo-list > li').length,
     cuts: document.querySelectorAll('#cut-list > li').length,
-    film: !document.getElementById('result-card')?.hidden && document.getElementById('result-card')?.parentElement?.id === 'heute-result-slot',
+    film: (() => {
+      const rc = document.getElementById('result-card');
+      return !!rc && !rc.hidden && rc.parentElement?.id === 'heute-result-slot' && rc.dataset.kind === 'day';
+    })(),
   };
 }
 

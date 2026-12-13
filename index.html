@@ -154,6 +154,8 @@
         <label class="check"><input type="checkbox" id="map-photos" checked /> 📍 Fotos auf der Karte zeigen</label>
         <p class="hint" id="map-photos-hint">Fotos poppen an der Stelle auf, an der sie entstanden sind (nach Aufnahmezeit und GPX).</p>
         <button id="render-btn" class="btn btn-primary" disabled>🎬 Video erstellen</button>
+        <button id="preview-btn" class="btn btn-secondary" type="button" disabled>⚡ Schnelle Vorschau</button>
+        <p class="hint">Die Vorschau zeigt den ganzen Film in halber Auflösung und etwas ruckeliger, ist dafür viel schneller fertig. Nur zum Anschauen, sie wird nicht gespeichert.</p>
       </section>
 
       <div id="heute-result-slot"></div>
@@ -200,6 +202,7 @@
           <label class="check"><input type="checkbox" id="crew-toggle" /> Crew am Anfang zeigen (nach dem Titel)</label>
         <label class="check"><input type="checkbox" id="thanks-toggle" /> Abspann mit Dankeschön und QR-Code</label>
         <button id="toern-render-btn" class="btn btn-primary">🎬 Gesamtfilm erstellen</button>
+          <button id="toern-preview-btn" class="btn btn-secondary" type="button">⚡ Schnelle Vorschau</button>
         </details>
         <details class="panel" id="cert-box">
           <summary>🏅 Meilennachweis</summary>
@@ -490,8 +493,9 @@
       <h2 id="result-title">5. Fertig</h2>
       <video id="result-video" controls playsinline loop></video>
       <p id="result-info" class="hint"></p>
+      <p id="preview-note" class="share-note" hidden>⚡ Das ist die Vorschau in halber Auflösung. Passt alles, dann „🎬 Video erstellen“ bzw. „🎬 Gesamtfilm erstellen“ für den fertigen Film.</p>
       <button id="download-btn" class="btn btn-primary">⬇️ Auf dem Handy speichern</button>
-      <p class="hint">Landet im Ordner „Download“. In Google Fotos: Sammlungen → Auf diesem Gerät → Download.</p>
+      <p class="hint" id="download-hint">Landet im Ordner „Download“. In Google Fotos: Sammlungen → Auf diesem Gerät → Download.</p>
       <button id="share-btn" class="btn btn-secondary">📤 Teilen (WhatsApp, Drive …)</button>
       <div id="save-box" class="save-box">
         <h3>Für den Gesamtfilm aufheben</h3>

@@ -37,7 +37,12 @@ export interface ExportOptions {
    */
   target?: 'memory' | 'disk';
   bitrate?: number;
+  /** Schnelle Vorschau: halbe Auflösung (540 × 960), 15 Bilder/s, kleine Datei. */
+  preview?: boolean;
 }
+
+/** Einstellungen der schnellen Vorschau */
+export const PREVIEW = { scale: 0.5, fps: 15, bitrate: 1_500_000 } as const;
 
 export class ExportCancelled extends Error {
   constructor() {
@@ -62,14 +67,20 @@ export async function exportMp4(
   onProgress: (p: ExportProgress) => void,
   opts: ExportOptions = {},
 ): Promise<ExportResult> {
-  const { signal, audio = null, target = 'memory', bitrate = VIDEO.bitrate } = opts;
+  const { signal, audio = null, preview = false } = opts;
+  const target = preview ? 'memory' : (opts.target ?? 'memory');
+  const bitrate = preview ? PREVIEW.bitrate : (opts.bitrate ?? VIDEO.bitrate);
+  const scale = preview ? PREVIEW.scale : 1;
+  const fps = preview ? PREVIEW.fps : VIDEO.fps;
   const codec = await pickCodec();
   if (!codec) throw new Error('Dieses Gerät kann kein Video kodieren (WebCodecs fehlt).');
 
   const canvas = document.createElement('canvas');
-  canvas.width = VIDEO.width;
-  canvas.height = VIDEO.height;
+  canvas.width = Math.round(VIDEO.width * scale);
+  canvas.height = Math.round(VIDEO.height * scale);
   const ctx = canvas.getContext('2d', { alpha: false })!;
+  // gezeichnet wird immer in 1080er-Koordinaten, für die Vorschau verkleinert
+  ctx.scale(scale, scale);
 
   let fileHandle: FileSystemFileHandle | null = null;
   let out: BufferTarget | StreamTarget;
@@ -93,7 +104,7 @@ export async function exportMp4(
     bitrate,
     keyFrameInterval: VIDEO.keyFrameIntervalSec,
   });
-  output.addVideoTrack(source, { frameRate: VIDEO.fps });
+  output.addVideoTrack(source, { frameRate: fps });
 
   let audioSource: AudioBufferSource | null = null;
   let audioCodec: AudioCodec | null = null;
@@ -111,8 +122,8 @@ export async function exportMp4(
   const t0 = performance.now();
   await output.start();
 
-  const totalFrames = Math.round(scene.duration * VIDEO.fps);
-  const dt = 1 / VIDEO.fps;
+  const totalFrames = Math.round(scene.duration * fps);
+  const dt = 1 / fps;
   // Ton in Stücken von 1 s zwischen die Bilder legen, damit der Muxer nicht alles puffern muss
   const audioChunkSec = 1;
   let audioDone = 0;
