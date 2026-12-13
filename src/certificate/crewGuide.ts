@@ -26,6 +26,8 @@ export interface CrewGuideData {
   /** optional: Texte der KI */
   ai?: Briefing | null;
   fileBase: string;
+  /** Packliste: auf neuer Seite (Standard) oder mit Balken abgesetzt auf derselben Seite */
+  packStart?: 'page' | 'banner';
 }
 
 const T = {
@@ -34,7 +36,7 @@ const T = {
   en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', foot: 'Made with Törnclip.' },
 };
 
-const BOTTOM = PH - 170;
+const BOTTOM = PH - 145;
 const RED = '#b3261e';
 
 export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
@@ -90,7 +92,7 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   };
   const heading = (text: string, size: number) => {
     // Überschrift nie allein unten in der Spalte
-    need(size * 1.4 + 110);
+    need(size * 1.4 + 75);
     ctx.fillStyle = GOLD;
     ctx.fillRect(X(), y + 6, 9, size);
     para(text, size, NAVY, 800, 8, 26);
@@ -144,9 +146,9 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     ctx.font = f(400, 24);
     for (const l of hl) {
       ctx.fillText(l, x0 + ind, y);
-      y += 32;
+      y += 30;
     }
-    y += 10;
+    y += 6;
   };
 
   // ---- Kopf ----
@@ -187,20 +189,36 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   }
 
   // ---- Bordregeln und Packliste in zwei Spalten ----
-  const guideBlock = (g: Guide, extra: string[], extraHead: string, checks: boolean) => {
-    if (cols === 2) {
-      // zweite Liste läuft in den Spalten weiter, sonst bleibt eine halbe Seite leer
-      need(360);
-      y += 14;
-      ctx.strokeStyle = LINE;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(X(), y);
-      ctx.lineTo(X() + colW(), y);
-      ctx.stroke();
-      y += 34;
-      para(g.title, 42, NAVY, 800, 10);
-      if (g.intro) para(g.intro, 24, GREY, 400, 20, 0, true);
+  const guideBlock = (g: Guide, extra: string[], extraHead: string, checks: boolean, start: 'first' | 'page' | 'banner') => {
+    endColumns();
+    if (start === 'page') {
+      // eigener Teil auf neuer Seite, z. B. zum Packen zu Hause
+      if (y > M) newPage();
+      ctx.fillStyle = GOLD;
+      ctx.font = f(700, 34);
+      ctx.fillText(`${t.head} · ${d.toernName}`.toUpperCase(), M, y);
+      y += 60;
+      para(g.title, 52, NAVY, 800, 10);
+      if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
+    } else if (start === 'banner') {
+      // abgesetzt mit dunklem Balken über die ganze Breite
+      need(520);
+      y += 20;
+      const tl = lines(g.title, 46, 800, W - 80);
+      const bh = tl.length * 62 + 44;
+      ctx.fillStyle = NAVY;
+      ctx.fillRect(M, y, W, bh);
+      ctx.fillStyle = GOLD;
+      ctx.fillRect(M, y, 14, bh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = f(800, 46);
+      let ty = y + 24;
+      for (const l of tl) {
+        ctx.fillText(l, M + 50, ty);
+        ty += 62;
+      }
+      y += bh + 30;
+      if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
     } else {
       if (y > M) {
         need(400);
@@ -208,8 +226,8 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
       }
       para(g.title, 48, NAVY, 800, 10);
       if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
-      startColumns();
     }
+    startColumns();
     for (const s of g.sections) {
       heading(s.heading, 34);
       if (s.intro) para(s.intro, 24, GREY, 400, 10, 0, true);
@@ -219,12 +237,12 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
         y += 4;
         para(a.label ? `${a.label}: ${a.text}` : a.text, 24, NAVY, 400, 8);
       }
-      y += 20;
+      y += 14;
     }
     if (extra.length) {
       heading(extraHead, 34);
       for (const e of extra) item(checks ? 'check' : 'dot', e);
-      y += 20;
+      y += 14;
     }
   };
   /** Spaltensatz beenden: weiter unter der längeren Spalte */
@@ -234,14 +252,14 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     col = 0;
   };
 
-  if (d.rules) guideBlock(d.rules, d.extraRules, t.extraRules, false);
+  if (d.rules) guideBlock(d.rules, d.extraRules, t.extraRules, false, 'first');
   else if (d.extraRules.length) {
     heading(t.rules, 40);
     for (const r of d.extraRules) item('dot', r);
     y += 20;
   }
 
-  if (d.packing) guideBlock(d.packing, d.extraPacking, t.extraPack, true);
+  if (d.packing) guideBlock(d.packing, d.extraPacking, t.extraPack, true, d.packStart ?? 'page');
   else if (d.extraPacking.length) {
     endColumns();
     heading(t.extraPack, 40);
