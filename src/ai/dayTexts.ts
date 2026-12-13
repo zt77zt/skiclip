@@ -234,6 +234,11 @@ const TRANSITION_MOODS: Record<string, string> = {
   polaroid: 'Polaroid: Schnappschuss, Crew- und Gruppenfotos, fröhlich',
   tiles: 'Kacheln: lebhaft, viele Eindrücke, Hafenleben',
   flash: 'Kamerablitz: Action, Party, Sprung ins Wasser, schneller Moment',
+  snowstorm: 'Schneegestöber: Winter, Schneefall, Wind, Wetterwechsel, Neuschnee, Ortswechsel',
+  powder: 'Pulverschnee-Wolke: Tiefschnee, Freeride, Abfahrt, Schwung, Action',
+  goggles: 'Skibrille: Blick durch die Brille, Abfahrt beginnt, Gipfel, Selfie mit Brille, Fahrerperspektive',
+  frost: 'Eiskristall: Kälte, Morgen, Raureif, Eiszapfen, ruhiger Wintermoment, Pause',
+  carve: 'Carving-Spur: frisch präparierte Piste, Schwünge, Kurven, Tempo, Abfahrt',
   shatter: 'Glas zerspringt: großer Wow-Moment, Überraschung, Höhepunkt des Tages (sparsam, höchstens einmal)',
   cube: '3D-Würfel: Szenenwechsel, Ortswechsel, von Hafen zu See, modern',
   whirlpool: 'Strudel: Wirbel, Strömung, Wasser von oben, Drohnenbild',
@@ -291,7 +296,7 @@ export async function suggestTransitions(opts: {
   });
   content.push(
     `Wähle für jeden der ${n} Schnitte einen Übergang. Schnitt k liegt zwischen Element k und Element k+1 (k = 1 bis ${n}). ` +
-      'Der Übergang soll zu beiden Bildern und zur Stimmung passen, zum Beispiel Wasser zu Wasser mit Welle, Baden mit Eintauchen, Crewfoto mit Polaroid. ' +
+      'Der Übergang soll zu beiden Bildern und zur Stimmung passen, zum Beispiel Tiefschnee mit Pulverschnee-Wolke, Piste mit Carving-Spur, Gruppenfoto mit Polaroid. ' +
       'Nimm nie zweimal hintereinander denselben Übergang und nutze möglichst viele verschiedene. ' +
       `Der Skipper hat den Stil „${opts.styleName}“ eingestellt, nimm das als leichten Hinweis. ` +
       'why ist ein kurzer Grund auf Deutsch, höchstens 8 Wörter.',
