@@ -96,7 +96,7 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     para(text, size, NAVY, 800, 8, 26);
   };
 
-  type Mark = 'check' | 'dot' | 'cross';
+  type Mark = 'check' | 'dot' | 'cross' | number;
   /** Ein Eintrag mit Kästchen, Punkt oder Kreuz; Hinweis grau darunter */
   const item = (mark: Mark, main: string, hint?: string) => {
     const ind = 56;
@@ -105,7 +105,17 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     const hl = hint ? lines(hint, 24, 400, w) : [];
     need(ml.length * 39 + hl.length * 32 + 10);
     const x0 = X();
-    if (mark === 'check') {
+    if (typeof mark === 'number') {
+      ctx.fillStyle = GOLD;
+      ctx.beginPath();
+      ctx.arc(x0 + 22, y + 18, 19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = f(800, 24);
+      ctx.textAlign = 'center';
+      ctx.fillText(String(mark), x0 + 22, y + 5);
+      ctx.textAlign = 'left';
+    } else if (mark === 'check') {
       ctx.strokeStyle = NAVY;
       ctx.lineWidth = 3;
       ctx.strokeRect(x0 + 8, y + 3, 28, 28);
@@ -178,19 +188,33 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
 
   // ---- Bordregeln und Packliste in zwei Spalten ----
   const guideBlock = (g: Guide, extra: string[], extraHead: string, checks: boolean) => {
-    cols = 1;
-    if (y > M) {
-      need(400);
-      if (y > M) rule();
+    if (cols === 2) {
+      // zweite Liste läuft in den Spalten weiter, sonst bleibt eine halbe Seite leer
+      need(360);
+      y += 14;
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(X(), y);
+      ctx.lineTo(X() + colW(), y);
+      ctx.stroke();
+      y += 34;
+      para(g.title, 42, NAVY, 800, 10);
+      if (g.intro) para(g.intro, 24, GREY, 400, 20, 0, true);
+    } else {
+      if (y > M) {
+        need(400);
+        if (y > M) rule();
+      }
+      para(g.title, 48, NAVY, 800, 10);
+      if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
+      startColumns();
     }
-    para(g.title, 48, NAVY, 800, 10);
-    if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
-    startColumns();
     for (const s of g.sections) {
       heading(s.heading, 34);
       if (s.intro) para(s.intro, 24, GREY, 400, 10, 0, true);
       const mark: Mark = s.kind === 'check' ? 'check' : s.kind === 'avoid' ? 'cross' : 'dot';
-      for (const it of s.items) item(mark, it.t, it.h);
+      s.items.forEach((it, n) => item(s.kind === 'numbered' ? n + 1 : mark, it.t, it.h));
       for (const a of s.after ?? []) {
         y += 4;
         para(a.label ? `${a.label}: ${a.text}` : a.text, 24, NAVY, 400, 8);
@@ -202,8 +226,10 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
       for (const e of extra) item(checks ? 'check' : 'dot', e);
       y += 20;
     }
-    // weiter unter der längeren Spalte
-    if (col === 1) y = Math.max(y, col0End);
+  };
+  /** Spaltensatz beenden: weiter unter der längeren Spalte */
+  const endColumns = () => {
+    if (cols === 2 && col === 1) y = Math.max(y, col0End);
     cols = 1;
     col = 0;
   };
@@ -217,9 +243,12 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
 
   if (d.packing) guideBlock(d.packing, d.extraPacking, t.extraPack, true);
   else if (d.extraPacking.length) {
+    endColumns();
     heading(t.extraPack, 40);
     for (const p of d.extraPacking) item('check', p);
   }
+
+  endColumns();
 
   if (d.ai?.closing) {
     y += 10;

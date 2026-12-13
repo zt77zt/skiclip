@@ -10,8 +10,8 @@ export interface GuideSection {
   heading: string;
   /** Satz unter der Überschrift */
   intro?: string;
-  /** check = zum Abhaken, info = Punkte ohne Kästchen, avoid = bleibt zu Hause */
-  kind: 'check' | 'info' | 'avoid';
+  /** check = zum Abhaken, info = Punkte ohne Kästchen, avoid = bleibt zu Hause, numbered = 1., 2., … */
+  kind: 'check' | 'info' | 'avoid' | 'numbered';
   items: GuideItem[];
   /** Absätze nach der Liste, z. B. „Nach Saison: …“ */
   after?: { label?: string; text: string }[];
