@@ -194,6 +194,22 @@
         <button id="render-btn" class="btn btn-primary" disabled>🎬 Video erstellen</button>
         <button id="preview-btn" class="btn btn-secondary" type="button" disabled>⚡ Schnelle Vorschau</button>
         <p class="hint">Die Vorschau zeigt den ganzen Film in halber Auflösung und etwas ruckeliger, ist dafür viel schneller fertig. Nur zum Anschauen, sie wird nicht gespeichert.</p>
+        <div class="story-box" id="story-box">
+          <h3>📸 Story-Bild</h3>
+          <p class="hint">Ein Standbild für WhatsApp-Status oder Instagram: dein Foto, darauf Datum, Route und Zahlen des Tages. Geht ohne Video.</p>
+          <button id="story-btn" class="btn btn-secondary" type="button" disabled>📸 Story-Bild erstellen</button>
+          <div id="story-out" hidden>
+            <img id="story-img" class="story-img" alt="Story-Bild" />
+            <div class="story-pick">
+              <button id="story-prev" class="btn btn-secondary" type="button" aria-label="Vorheriges Foto">◀</button>
+              <span id="story-which" class="hint"></span>
+              <button id="story-next" class="btn btn-secondary" type="button" aria-label="Nächstes Foto">▶</button>
+            </div>
+            <button id="story-download" class="btn btn-primary" type="button">⬇️ Bild speichern</button>
+            <button id="story-share" class="btn btn-secondary" type="button">📤 Teilen (WhatsApp-Status, Instagram …)</button>
+          </div>
+          <p id="story-status" class="hint"></p>
+        </div>
       </section>
 
       <div id="heute-result-slot"></div>

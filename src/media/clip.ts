@@ -133,3 +133,30 @@ export class ClipReader {
     this.input.dispose();
   }
 }
+
+/**
+ * Ein Standbild aus dem Clip (z. B. für das Story-Bild), standardmäßig aus der Mitte des
+ * (ggf. von Hand gekürzten) Clips. Springt direkt dorthin, ohne den Clip abzuspielen.
+ */
+export async function clipStill(file: Blob, trim?: ClipTrim | null, at = 0.5, maxEdge = 2400): Promise<HTMLCanvasElement> {
+  const { input, track } = await openTrack(file);
+  try {
+    const first = await track.getFirstTimestamp();
+    const full = Math.max(0, (await track.computeDuration()) - first);
+    const start = trim ? Math.min(Math.max(0, trim.start), full) : 0;
+    const end = trim ? Math.min(full, Math.max(start, trim.end)) : full;
+    const w = await track.getDisplayWidth();
+    const h = await track.getDisplayHeight();
+    const s = Math.min(1, maxEdge / Math.max(w, h));
+    const width = Math.round(w * s);
+    const height = Math.round(h * s);
+    const sink = new CanvasSink(track, { width, height, fit: 'fill' });
+    const wrapped = await sink.getCanvas(first + start + (end - start) * at);
+    if (!wrapped) throw new Error('Aus dem Clip ließ sich kein Bild lesen.');
+    const c = Object.assign(document.createElement('canvas'), { width, height });
+    c.getContext('2d')!.drawImage(wrapped.canvas, 0, 0, width, height);
+    return c;
+  } finally {
+    input.dispose();
+  }
+}

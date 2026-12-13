@@ -259,3 +259,11 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .miles-list li .count { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; min-height: 40px; }
 .miles-list li .count input { width: 22px; height: 22px; accent-color: #ffb547; }
 .miles-list li.off > span { opacity: 0.45; text-decoration: line-through; }
+
+/* Story-Bild */
+.story-box { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(169, 189, 208, 0.25); }
+.story-box h3 { margin: 0 0 6px; }
+.story-img { display: block; width: 100%; max-width: 360px; margin: 12px auto; aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); background: #0b1f33; }
+.story-pick { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 10px; }
+.story-pick .btn { width: auto; min-width: 72px; margin: 0; }
+.story-pick span { min-width: 120px; text-align: center; margin: 0; }

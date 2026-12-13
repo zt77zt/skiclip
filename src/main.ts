@@ -41,6 +41,7 @@ import { putToern, renameToern } from './store/db';
 import type { BoatKind } from './render/boat';
 import { fitMusic } from './media/music';
 import { preloadLogos } from './brand/logo';
+import { StoryPanel } from './ui/storyPanel';
 
 // Logo für Filme und PDFs früh laden (offline aus dem Cache)
 void preloadLogos();
@@ -785,6 +786,39 @@ for (const [src, dst] of [[renderBtn, previewBtn], [toernRenderBtn, toernPreview
   new MutationObserver(sync).observe(src, { attributes: true, attributeFilter: ['disabled'] });
   sync();
 }
+
+// ---- Story-Bild (Standbild für WhatsApp-Status/Instagram) ----
+/** „Tag 3“: Platz des Datums unter den gespeicherten Tagen des Törns (inkl. heute) */
+function storyDayNo(date: string): number | null {
+  if (!toernPanel.currentToern() || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const dates = new Set(toernPanel.days().map((d) => d.date));
+  dates.add(date);
+  return [...dates].sort().indexOf(date) + 1;
+}
+function storyFooter(): string {
+  const web = skipper.website.trim().replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/$/, '');
+  return [toernPanel.currentToern()?.name.trim() ?? '', web].filter(Boolean).join(' · ');
+}
+const storyPanel = new StoryPanel({
+  sources: () => items.filter((it) => it.state === 'ready').map((it) => ({ kind: it.kind, file: it.file, trim: it.trim })),
+  input: () => {
+    const info = readDay();
+    return {
+      info,
+      route: routePanel.getRoute() ?? null,
+      mapStyle: currentMapStyle(),
+      boat: currentBoat(),
+      ft: new FilmText(currentLangs()),
+      dayNo: storyDayNo(info.date),
+      footer: storyFooter(),
+    };
+  },
+});
+{
+  const sync = () => storyPanel.setDisabled(items.every((it) => it.state !== 'ready') || busy);
+  new MutationObserver(sync).observe(renderBtn, { attributes: true, attributeFilter: ['disabled'] });
+  sync();
+}
 cancelBtn.addEventListener('click', () => abort?.abort());
 
 async function render(preview = false): Promise<void> {
@@ -935,6 +969,7 @@ function startNewDay(): void {
   localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
   routePanel.clear();
   aiPanel?.reset();
+  storyPanel.reset();
   transitions.setDate(dayFields.date.value);
   resultCard.hidden = true;
   resultKind = { kind: 'saved' };
