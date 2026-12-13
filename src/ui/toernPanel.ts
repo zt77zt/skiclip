@@ -192,11 +192,12 @@ export class ToernPanel {
         const sub = document.createElement('div');
         sub.className = 'name';
         const route = [d.start, d.dest].filter((x) => x.trim()).join(' → ');
-        sub.textContent = `${route ? route + ' · ' : ''}${fmtDuration(d.durationSec)} · ${(d.sizeBytes / 1048576).toFixed(0)} MB`;
+        sub.textContent = `${route ? route + ' · ' : ''}${fmtDuration(d.durationSec)} · ${d.archived ? '📦 ausgelagert' : `${(d.sizeBytes / 1048576).toFixed(0)} MB`}`;
         meta.append(title, sub);
         const play = Object.assign(document.createElement('button'), { className: 'icon-btn', textContent: '▶' });
         play.setAttribute('aria-label', 'Ansehen');
         play.onclick = () => this.onPlay(d);
+        play.hidden = !!d.archived;
         const del = Object.assign(document.createElement('button'), { className: 'icon-btn', textContent: '✕' });
         del.setAttribute('aria-label', 'Löschen');
         del.disabled = this.disabled;

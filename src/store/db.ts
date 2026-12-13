@@ -32,6 +32,8 @@ export interface DayFilm {
   log?: DayLog;
   /** Vorschaubild der letzten Aufnahme des Tages (JPEG-data-URL), z. B. für Meine Ankerplätze */
   thumb?: string;
+  /** Film ausgelagert: Video aus der App gelöscht (liegt nur noch in der Sicherung), alles andere bleibt */
+  archived?: boolean;
 }
 
 export interface Toern {
@@ -92,6 +94,17 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
 /** Alle Tage aller Törns (ohne Videos zu laden, die bleiben Blobs auf dem Gerät). */
 export async function listAllDays(): Promise<DayFilm[]> {
   return tx<DayFilm[]>('days', 'readonly', (s) => s.getAll());
+}
+
+/** Filme eines Törns auslagern: nur die Videos löschen, Tage mit Route, Logbuch usw. bleiben. Gibt die frei gewordenen Bytes zurück. */
+export async function archiveToernVideos(toernId: string): Promise<number> {
+  let freed = 0;
+  for (const d of await listDays(toernId)) {
+    if (d.archived) continue;
+    freed += d.video.size;
+    await tx('days', 'readwrite', (s) => s.put({ ...d, video: new Blob([], { type: 'video/mp4' }), archived: true }));
+  }
+  return freed;
 }
 
 export async function listAnchorages(): Promise<Anchorage[]> {

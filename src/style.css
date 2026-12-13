@@ -309,3 +309,7 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .anc-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .anc-form .lbl { display: block; color: var(--muted); font-size: 0.85rem; margin: 14px 0 6px; }
 .anc-btns a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+
+.archive-box { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(169, 189, 208, 0.25); }
+.archive-box h3 { margin: 0 0 6px; }
+#archive-hint { color: var(--fg); }

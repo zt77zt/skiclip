@@ -6,7 +6,7 @@
  * Die Videos werden nie ganz in den Arbeitsspeicher geladen: die ZIP-Datei ist ein Blob aus Teilen,
  * die auf die gespeicherten Blobs verweisen, und beim Laden werden Ausschnitte (slice) der Datei gespeichert.
  */
-import { listAnchorages, listDays, putAnchorage, putToern, saveDay, getToern, type DayFilm, type Toern } from './db';
+import { listAnchorages, listDays, putAnchorage, putToern, saveDay, updateDay, getToern, type DayFilm, type Toern } from './db';
 import type { Anchorage } from '../anchor/anchorage';
 
 const MANIFEST = 'toernclip.json';
@@ -83,12 +83,13 @@ export async function exportToern(toern: Toern, onProgress: (f: number) => void)
     version: VERSION,
     createdAt: Date.now(),
     toern,
-    days: days.map(({ video: _v, id: _i, toernId: _t, ...rest }, i) => ({ ...rest, file: `videos/${rest.date || 'tag'}-${i + 1}.mp4` })),
+    // ausgelagerte Filme haben kein Video mehr: nur ihre Angaben kommen in die Sicherung
+    days: days.map(({ video: _v, id: _i, toernId: _t, ...rest }, i) => ({ ...rest, file: rest.archived ? '' : `videos/${rest.date || 'tag'}-${i + 1}.mp4` })),
     anchorages: await listAnchorages().catch(() => []),
   };
   const entries: { name: string; data: Blob; mtime: number }[] = [
     { name: MANIFEST, data: new Blob([JSON.stringify(manifest, null, 1)], { type: 'application/json' }), mtime: Date.now() },
-    ...days.map((d, i) => ({ name: manifest.days[i].file, data: d.video, mtime: d.createdAt })),
+    ...days.flatMap((d, i) => (manifest.days[i].file ? [{ name: manifest.days[i].file, data: d.video, mtime: d.createdAt }] : [])),
   ];
   const total = entries.reduce((n, e) => n + e.data.size, 0);
   if (total > ZIP32_MAX - 1e7) throw new Error('Der Törn ist größer als 4 GB und kann nicht in einer Datei gesichert werden.');
@@ -207,11 +208,21 @@ export async function importToern(file: File, onProgress: (f: number) => void): 
   const toern = existing ?? manifest.toern;
   if (!existing) await putToern(toern);
   let n = 0;
+  const have = existing ? await listDays(toern.id) : [];
   for (const d of manifest.days) {
-    const e = zip.get(d.file);
-    if (!e) throw new Error(`Video fehlt in der Sicherung: ${d.file}`);
-    const { file: _f, createdAt: _c, ...rest } = d;
-    await saveDay({ ...rest, toernId: toern.id, video: file.slice(e.start, e.start + e.size, 'video/mp4') });
+    const { file: _f, createdAt: _c, archived: _a, ...rest } = d;
+    const old = have.find((x) => x.date === d.date);
+    const e = d.file ? zip.get(d.file) : undefined;
+    if (d.file && !e) throw new Error(`Video fehlt in der Sicherung: ${d.file}`);
+    if (!e) {
+      // Tag ohne Video (war beim Sichern ausgelagert): vorhandenen Tag behalten, sonst nur die Angaben übernehmen
+      if (!old) await saveDay({ ...rest, toernId: toern.id, video: new Blob([], { type: 'video/mp4' }), archived: true });
+    } else {
+      const video = file.slice(e.start, e.start + e.size, 'video/mp4');
+      // Film war ausgelagert: nur das Video zurückholen, neuere Angaben (Logbuch usw.) in der App behalten
+      if (old?.archived) await updateDay({ ...old, video, archived: false });
+      else await saveDay({ ...rest, toernId: toern.id, video });
+    }
     onProgress(++n / Math.max(1, manifest.days.length));
   }
   if (Array.isArray(manifest.anchorages)) {

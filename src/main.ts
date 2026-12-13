@@ -23,7 +23,7 @@ import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceRea
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
-import { listDays, listToerns, requestPersistence, saveDay, updateDay, type DayFilm } from './store/db';
+import { archiveToernVideos, listDays, listToerns, requestPersistence, saveDay, updateDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
 import { SignaturePad } from './ui/signaturePad';
 import { CertPanel } from './ui/certPanel';
@@ -934,6 +934,10 @@ function showResult(blob: Blob, name: string, extra: string): void {
 }
 
 function showSaved(d: DayFilm): void {
+  if (d.archived) {
+    showError('Dieser Film ist ausgelagert. Mit „Törn → Sicherung → Sicherung laden“ holst du ihn zurück.');
+    return;
+  }
   resultKind = { kind: 'saved' };
   showResult(d.video, `toernclip-${d.date}.mp4`, [d.start, d.dest].filter(Boolean).join(' → '));
 }
@@ -1033,6 +1037,10 @@ async function renderToern(preview = false): Promise<void> {
   const toern = toernPanel.currentToern();
   const days = toernPanel.days();
   if (busy || !toern || days.length === 0) return;
+  if (days.some((d) => d.archived)) {
+    showError('Die Filme dieses Törns sind ausgelagert. Lade zuerst die Sicherung (Törn → Sicherung → Sicherung laden), dann geht der Gesamtfilm wieder.');
+    return;
+  }
   hideError();
   setBusy(true);
   resultCard.hidden = true;
@@ -1323,6 +1331,47 @@ const restoreInput = $<HTMLInputElement>('restore-input');
 const restoreLabel = $('restore-label');
 const backupStatus = $('backup-status');
 
+// ---- Filme auslagern: nur Videos löschen, erst nach einer Sicherung ----
+const BACKUP_AT = 'toernclip.backupAt.';
+const archiveBtn = $<HTMLButtonElement>('archive-btn');
+const archiveHint = $('archive-hint');
+function fmtDe(ms: number): string {
+  return new Date(ms).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric', year: 'numeric' });
+}
+async function updateArchive(): Promise<void> {
+  const toern = toernPanel.currentToern();
+  const days = toern ? await listDays(toern.id) : [];
+  const open = days.filter((d) => !d.archived);
+  const mb = Math.round(open.reduce((n, d) => n + d.video.size, 0) / 1048576);
+  const at = toern ? Number(localStorage.getItem(BACKUP_AT + toern.id) ?? 0) : 0;
+  const newest = Math.max(0, ...open.map((d) => d.createdAt));
+  archiveBtn.hidden = open.length === 0;
+  archiveBtn.disabled = busy || !at || at < newest;
+  if (!toern || days.length === 0) archiveHint.textContent = '';
+  else if (open.length === 0) archiveHint.textContent = '✅ Alle Filme dieses Törns sind ausgelagert. Mit „📂 Sicherung laden“ holst du sie zurück.';
+  else if (!at || at < newest)
+    archiveHint.textContent = `Erst „💾 Törn sichern“ tippen und die ZIP-Datei in Google Drive o. Ä. ablegen${at ? ' (seit der letzten Sicherung kamen neue Tage dazu)' : ''}. Danach kannst du hier ${mb} MB frei machen.`;
+  else archiveHint.textContent = `Gesichert am ${fmtDe(at)}. Auslagern macht ${mb} MB frei (${open.length} ${open.length === 1 ? 'Film' : 'Filme'}).`;
+}
+archiveBtn.addEventListener('click', async () => {
+  const toern = toernPanel.currentToern();
+  if (busy || !toern) return;
+  const at = Number(localStorage.getItem(BACKUP_AT + toern.id) ?? 0);
+  if (!window.confirm(`Die Videos von „${toern.name}“ werden aus der App gelöscht. Sie sind dann nur noch in deiner Sicherung vom ${fmtDe(at)}. Liegt die ZIP-Datei sicher in Google Drive o. Ä.?`)) return;
+  setBusy(true);
+  try {
+    const freed = await archiveToernVideos(toern.id);
+    await toernPanel.refresh();
+    backupStatus.textContent = `📦 ${Math.round(freed / 1048576)} MB frei gemacht. Routen, Logbuch, Meilen und Ankerplätze sind geblieben.`;
+  } catch (err) {
+    backupStatus.textContent = `Auslagern fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
+  } finally {
+    setBusy(false);
+    void updateArchive();
+  }
+});
+$('backup-box').addEventListener('toggle', () => void updateArchive());
+
 backupBtn.addEventListener('click', async () => {
   const toern = toernPanel.currentToern();
   if (busy || !toern) return;
@@ -1334,7 +1383,12 @@ backupBtn.addEventListener('click', async () => {
   try {
     const file = await exportToern(toern, (f) => (backupStatus.textContent = `Sicherung wird vorbereitet … ${Math.round(f * 100)} %`));
     downloadFile(file);
-    backupStatus.textContent = `✅ ${file.name} (${(file.size / 1048576).toFixed(0)} MB) liegt im Download-Ordner. Am besten zusätzlich in Google Drive o. Ä. ablegen.`;
+    localStorage.setItem(BACKUP_AT + toern.id, String(Date.now()));
+    void updateArchive();
+    const arch = toernPanel.days().filter((d) => d.archived).length;
+    backupStatus.textContent =
+      `✅ ${file.name} (${(file.size / 1048576).toFixed(0)} MB) liegt im Download-Ordner. Am besten zusätzlich in Google Drive o. Ä. ablegen.` +
+      (arch ? ` Ohne die ${arch} ausgelagerten Filme: Die stecken nur in deiner älteren Sicherung, die also bitte behalten.` : '');
   } catch (err) {
     backupStatus.textContent = `Sichern fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
   } finally {
@@ -1350,6 +1404,9 @@ restoreInput.addEventListener('change', async () => {
   try {
     const r = await importToern(file, (f) => (backupStatus.textContent = `Sicherung wird geladen … ${Math.round(f * 100)} %`));
     await toernPanel.select(r.toern.id);
+    // wer eine Sicherung lädt, hat sie als Datei: gilt als gesichert
+    localStorage.setItem(BACKUP_AT + r.toern.id, String(Date.now()));
+    void updateArchive();
     backupStatus.textContent = `✅ ${r.days} ${r.days === 1 ? 'Tagesfilm' : 'Tagesfilme'} geladen in „${r.toern.name}“${r.merged ? ' (vorhandener Törn ergänzt, gleiche Tage ersetzt)' : ''}.`;
   } catch (err) {
     backupStatus.textContent = `Laden fehlgeschlagen: ${err instanceof Error ? err.message : String(err)}`;
