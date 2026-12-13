@@ -124,6 +124,8 @@
           <label class="field">Liegeplatz über Nacht
             <select id="log-berth" class="wide-select"><option value="">–</option><option value="marina">⚓ Marina / Hafen</option><option value="buoy">🔴 Boje</option><option value="anchor">⚓ vor Anker</option><option value="underway">🌙 unterwegs (Nachtfahrt)</option></select>
           </label>
+          <button id="log-anchor-btn" class="btn btn-secondary" type="button">⚓ Notiz zum Ankerplatz</button>
+          <p id="log-anchor-hint" class="hint" hidden></p>
           <label class="field">Bemerkungen (besondere Vorkommnisse)
             <textarea id="log-notes" rows="3" maxlength="600" placeholder="z. B. Impeller gewechselt, Reff 1 ab 15 Uhr, Ankerwache 2–4 Uhr"></textarea>
           </label>
@@ -505,6 +507,9 @@
           <button id="mi-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
         </div>
       </details>
+        <div class="tiles">
+          <button class="tile big" type="button" data-open="anchor-box"><span class="e">⚓</span><b>Meine Ankerplätze</b><small id="anchor-sub">Alle Buchten aus allen Törns, mit deinen Notizen</small></button>
+        </div>
         <p class="list-head">Einstellungen</p>
         <div class="card menu-list">
           <button type="button" class="menu-item" data-open="skipper-card">👤 Skipper, Lizenz und Unterschrift<span>›</span></button>
@@ -512,6 +517,29 @@
         </div>
         <footer class="foot" id="foot"></footer>
             </div>
+        <details class="panel" id="anchor-box">
+          <summary>⚓ Meine Ankerplätze</summary>
+          <div id="anc-home">
+            <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>⚓ Meine Ankerplätze</h2></div>
+            <div class="anc-filters">
+              <select id="anc-toern" aria-label="Törn"></select>
+              <select id="anc-wind" aria-label="Wind"><option value="">Wind: alle</option><option value="N">Wind aus N</option><option value="NE">Wind aus NO</option><option value="E">Wind aus O</option><option value="SE">Wind aus SO</option><option value="S">Wind aus S</option><option value="SW">Wind aus SW</option><option value="W">Wind aus W</option><option value="NW">Wind aus NW</option></select>
+            </div>
+            <div class="anc-map" id="anc-map"></div>
+            <div class="anc-legend" id="anc-legend"></div>
+            <p class="hint" id="anc-empty" hidden>Noch keine Ankerplätze. Sie entstehen von selbst aus jedem gespeicherten Tag mit GPX-Route: Ende der Route, Name aus „Bucht“ oder „Ziel“, Liegeplatz aus dem Logbuch.</p>
+            <h3 class="anc-count" id="anc-count"></h3>
+            <ul class="anc-list" id="anc-list"></ul>
+            <button id="anc-pdf-btn" class="btn btn-secondary" type="button">📖 Revierhandbuch als PDF</button>
+            <p id="anc-status" class="hint"></p>
+            <div id="anc-pdf" class="lang-row" hidden>
+              <button id="anc-share" class="btn btn-primary small" type="button">📤 Teilen</button>
+              <button id="anc-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
+            </div>
+          </div>
+          <div id="anc-detail" hidden></div>
+          <div id="anc-edit" hidden></div>
+        </details>
         <details class="panel" id="skipper-card">
           <summary>👤 Skipper, Abspann und Lizenz</summary>
           <div class="panel-head"><button class="back" type="button" data-back>‹ Mehr</button><h2>👤 Skipper, Abspann und Lizenz</h2></div>

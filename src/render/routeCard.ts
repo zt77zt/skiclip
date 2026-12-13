@@ -123,6 +123,16 @@ function prepare(route: RouteData): Prepared {
   return prep;
 }
 
+/** Vorbereiteter Kartenhintergrund (1080 × 1920) einer Route, null ohne prepareRouteMap. */
+export function routeMapCanvas(route: RouteData, style: MapStyle): HTMLCanvasElement | null {
+  return maps.get(route)?.get(style) ?? null;
+}
+
+/** Projektion Länge/Breite -> Bildpunkt der Routenkarte (1080 × 1920). */
+export function routeProjector(route: RouteData): (lon: number, lat: number) => { x: number; y: number } {
+  return prepare(route).project;
+}
+
 /** Punkt bei Anteil f der Gesamtlänge und Index des Segments. */
 function pointAt(p: Prepared, f: number): { x: number; y: number; i: number } {
   const target = f * p.total;

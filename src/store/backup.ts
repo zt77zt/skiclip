@@ -6,7 +6,8 @@
  * Die Videos werden nie ganz in den Arbeitsspeicher geladen: die ZIP-Datei ist ein Blob aus Teilen,
  * die auf die gespeicherten Blobs verweisen, und beim Laden werden Ausschnitte (slice) der Datei gespeichert.
  */
-import { listDays, putToern, saveDay, getToern, type DayFilm, type Toern } from './db';
+import { listAnchorages, listDays, putAnchorage, putToern, saveDay, getToern, type DayFilm, type Toern } from './db';
+import type { Anchorage } from '../anchor/anchorage';
 
 const MANIFEST = 'toernclip.json';
 const FORMAT = 'toernclip-backup';
@@ -22,6 +23,8 @@ interface Manifest {
   createdAt: number;
   toern: Toern;
   days: ManifestDay[];
+  /** Meine Ankerplätze (alle, törnübergreifend; beim Laden gewinnt der neuere Stand) */
+  anchorages?: Anchorage[];
 }
 
 // ---- CRC-32 ----
@@ -81,6 +84,7 @@ export async function exportToern(toern: Toern, onProgress: (f: number) => void)
     createdAt: Date.now(),
     toern,
     days: days.map(({ video: _v, id: _i, toernId: _t, ...rest }, i) => ({ ...rest, file: `videos/${rest.date || 'tag'}-${i + 1}.mp4` })),
+    anchorages: await listAnchorages().catch(() => []),
   };
   const entries: { name: string; data: Blob; mtime: number }[] = [
     { name: MANIFEST, data: new Blob([JSON.stringify(manifest, null, 1)], { type: 'application/json' }), mtime: Date.now() },
@@ -209,6 +213,13 @@ export async function importToern(file: File, onProgress: (f: number) => void): 
     const { file: _f, createdAt: _c, ...rest } = d;
     await saveDay({ ...rest, toernId: toern.id, video: file.slice(e.start, e.start + e.size, 'video/mp4') });
     onProgress(++n / Math.max(1, manifest.days.length));
+  }
+  if (Array.isArray(manifest.anchorages)) {
+    const have = new Map((await listAnchorages()).map((a) => [a.id, a]));
+    for (const a of manifest.anchorages) {
+      const h = have.get(a.id);
+      if (!h || (a.updatedAt ?? 0) > (h.updatedAt ?? 0)) await putAnchorage(a);
+    }
   }
   return { toern, days: n, merged: Boolean(existing) };
 }

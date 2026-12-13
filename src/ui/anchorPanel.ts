@@ -1,0 +1,444 @@
+/**
+ * „Meine Ankerplätze“ unter Mehr: Karte aller Plätze mit Wind-Filter, Liste, Steckbrief,
+ * Notiz-Eingabe mit Windrose und Revierhandbuch als PDF. Alles offline, alles bleibt auf dem Handy.
+ */
+import {
+  DIRS, DIR_DE, GROUNDS, HOLDS, KINDS, SWELLS,
+  depthText, fmtDate, kindLabel, kindOfBerth, nearest, newAnchorage, placesFromDays, posText, shieldText, stars, visitsOf,
+  type Anchorage, type Dir, type Visit,
+} from '../anchor/anchorage';
+import { drawPlacesMap, GREEN_DARK, GREY_PIN, NAVY_PIN, roseSvg, type MapMarker } from '../anchor/anchorDraw';
+import { makeHandbook } from '../anchor/handbook';
+import { clipStill } from '../media/clip';
+import { toDataUrl } from '../media/thumb';
+import { canShareFile, downloadFile, shareFile } from '../share';
+import { listAllDays, listAnchorages, listToerns, putAnchorage, type DayFilm, type Toern } from '../store/db';
+import { openPanelIn, pushSub } from './nav';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+interface AncState {
+  anc?: string;
+  ancEdit?: boolean;
+}
+
+export class AnchorPanel {
+  private readonly box = $<HTMLDetailsElement>('anchor-box');
+  private readonly home = $<HTMLDivElement>('anc-home');
+  private readonly detail = $<HTMLDivElement>('anc-detail');
+  private readonly edit = $<HTMLDivElement>('anc-edit');
+  private readonly toernSel = $<HTMLSelectElement>('anc-toern');
+  private readonly windSel = $<HTMLSelectElement>('anc-wind');
+  private readonly mapBox = $<HTMLDivElement>('anc-map');
+  private places: Anchorage[] = [];
+  private days: DayFilm[] = [];
+  private toerns: Toern[] = [];
+  private visits = new Map<string, Visit[]>();
+  private markers: MapMarker[] = [];
+  private pdf: File | null = null;
+  private editing: { a: Anchorage; id: string } | null = null;
+  private loading: Promise<void> | null = null;
+  private mapToken = 0;
+
+  constructor() {
+    this.box.addEventListener('toggle', () => {
+      if (this.box.open) void this.refresh();
+    });
+    window.addEventListener('popstate', () => {
+      if (this.box.open) this.syncView();
+    });
+    this.toernSel.addEventListener('change', () => this.renderHome());
+    this.windSel.addEventListener('change', () => this.renderHome(false));
+    this.mapBox.addEventListener('click', (e) => this.mapClick(e));
+    $('anc-list').addEventListener('click', (e) => {
+      const row = (e.target as HTMLElement).closest<HTMLElement>('[data-id]');
+      if (row?.dataset.id) this.openDetail(row.dataset.id);
+    });
+    $('anc-pdf-btn').addEventListener('click', () => void this.makePdf());
+    $('anc-download').addEventListener('click', () => this.pdf && downloadFile(this.pdf));
+    $('anc-share').addEventListener('click', () => this.pdf && void shareFile(this.pdf).catch(() => {}));
+  }
+
+  /** Untertitel der Kachel in „Mehr“ */
+  async updateTile(): Promise<void> {
+    try {
+      await this.load();
+      const n = this.live().length;
+      $('anchor-sub').textContent = n ? `${n} ${n === 1 ? 'Platz' : 'Plätze'} · Karte, Windschutz, Notizen, Revierhandbuch` : 'Alle Buchten aus allen Törns, mit deinen Notizen';
+    } catch {
+      /* egal */
+    }
+  }
+
+  private live(): Anchorage[] {
+    return this.places.filter((p) => !p.removed);
+  }
+
+  /** Daten laden und neue Plätze aus gespeicherten Tagen anlegen (mit Foto aus dem Tagesfilm) */
+  private load(): Promise<void> {
+    this.loading ??= (async () => {
+      [this.places, this.days, this.toerns] = await Promise.all([listAnchorages(), listAllDays(), listToerns()]);
+      const { created, dayOf } = placesFromDays(this.days, this.places);
+      for (const a of created) {
+        const d = dayOf.get(a.id);
+        if (d?.thumb) a.photo = d.thumb;
+        else if (d?.video) {
+          try {
+            a.photo = toDataUrl(await clipStill(d.video, null, 0.55, 960), 960);
+          } catch (err) {
+            console.warn('Kein Foto aus dem Tagesfilm:', err);
+          }
+        }
+        await putAnchorage(a);
+        this.places.push(a);
+      }
+      this.visits = visitsOf(this.places, this.days, this.toerns);
+    })().finally(() => {
+      this.loading = null;
+    });
+    return this.loading;
+  }
+
+  async refresh(): Promise<void> {
+    $('anc-status').textContent = this.places.length ? '' : 'Ankerplätze werden gesucht …';
+    try {
+      await this.load();
+      $('anc-status').textContent = '';
+    } catch (err) {
+      $('anc-status').textContent = `Fehler: ${err instanceof Error ? err.message : String(err)}`;
+    }
+    this.fillToerns();
+    this.syncView(true);
+    void this.updateTile();
+  }
+
+  /** Anzeige nach dem Verlauf (Karte, Steckbrief oder Eingabe) */
+  private syncView(force = false): void {
+    const st = (history.state ?? {}) as AncState;
+    const a = st.anc ? this.places.find((p) => p.id === st.anc) : undefined;
+    if (a && st.ancEdit) {
+      if (force || !this.editing || this.editing.id !== a.id || this.edit.hidden) this.renderEdit(a);
+      this.show('edit');
+    } else if (a) {
+      this.editing = null;
+      this.renderDetail(a);
+      this.show('detail');
+    } else {
+      this.editing = null;
+      this.renderHome();
+      this.show('home');
+    }
+  }
+
+  private show(v: 'home' | 'detail' | 'edit'): void {
+    this.home.hidden = v !== 'home';
+    this.detail.hidden = v !== 'detail';
+    this.edit.hidden = v !== 'edit';
+  }
+
+  private openDetail(id: string): void {
+    pushSub({ anc: id });
+    this.syncView();
+  }
+
+  private openEdit(id: string): void {
+    pushSub({ anc: id, ancEdit: true });
+    this.syncView();
+  }
+
+  /**
+   * Aus „Heute“: Platz am Ende der heutigen GPX-Route öffnen (anlegen, wenn es ihn noch nicht gibt)
+   * und gleich die Notiz-Eingabe zeigen.
+   */
+  async openForPoint(p: { lat: number; lon: number; name: string; berth?: string }): Promise<void> {
+    await this.load();
+    let a = nearest(this.live(), p.lat, p.lon);
+    if (!a) {
+      a = newAnchorage({ lat: p.lat, lon: p.lon, name: p.name, kind: kindOfBerth(p.berth) });
+      await putAnchorage(a);
+      this.places.push(a);
+    } else if (!a.kind && kindOfBerth(p.berth)) {
+      a.kind = kindOfBerth(p.berth);
+    }
+    const id = a.id;
+    openPanelIn('mehr', 'anchor-box', () => this.openEdit(id));
+  }
+
+  // ---------- Karte und Liste ----------
+
+  private fillToerns(): void {
+    const keep = this.toernSel.value;
+    const used = new Set([...this.visits.values()].flat().map((v) => v.toernId));
+    const list = this.toerns.filter((t) => used.has(t.id));
+    this.toernSel.innerHTML =
+      `<option value="">Alle Törns (${list.length})</option>` + list.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+    if ([...this.toernSel.options].some((o) => o.value === keep)) this.toernSel.value = keep;
+  }
+
+  private filtered(): Anchorage[] {
+    const tid = this.toernSel.value;
+    const all = this.live();
+    return tid ? all.filter((a) => (this.visits.get(a.id) ?? []).some((v) => v.toernId === tid)) : all;
+  }
+
+  private wind(): Dir | null {
+    return (this.windSel.value as Dir) || null;
+  }
+
+  private lastVisit(a: Anchorage): string {
+    return this.visits.get(a.id)?.[0]?.date ?? '';
+  }
+
+  private renderHome(newMap = true): void {
+    const wind = this.wind();
+    this.windSel.classList.toggle('on', !!wind);
+    const list = this.filtered();
+    const ok = (a: Anchorage) => !!wind && a.shield.includes(wind);
+    list.sort((a, b) => Number(ok(b)) - Number(ok(a)) || this.lastVisit(b).localeCompare(this.lastVisit(a)) || a.name.localeCompare(b.name));
+    $('anc-empty').hidden = this.live().length > 0;
+    this.mapBox.hidden = list.length === 0;
+    $('anc-pdf-btn').hidden = list.length === 0;
+    const nOk = list.filter(ok).length;
+    $('anc-count').textContent = list.length
+      ? `${list.length} ${list.length === 1 ? 'Platz' : 'Plätze'}${wind ? ` · ${nOk} geschützt bei ${DIR_DE[wind]}` : ''}`
+      : '';
+    $('anc-legend').innerHTML = !list.length
+      ? ''
+      : wind
+        ? `<span><i style="background:${GREEN_DARK}"></i>geschützt bei ${DIR_DE[wind]}</span><span><i style="background:${GREY_PIN}"></i>offen oder nicht eingetragen</span><span>⚓ Anker · ● Boje · M Marina</span>`
+        : `<span>⚓ Anker · ● Boje · M Marina</span><span>Wind wählen: grün = dort geschützt</span>`;
+    $('anc-list').innerHTML = list
+      .map((a) => {
+        const last = this.lastVisit(a);
+        const line2 = [a.ground.join(', '), depthText(a), last ? `zuletzt ${fmtDate(last)}` : ''].filter(Boolean).join(' · ');
+        const pic = a.photo ? `<img src="${a.photo}" alt="">` : `<span class="ph">${a.kind === 'marina' ? '🅼' : '⚓'}</span>`;
+        return `<li><button class="anc-row" type="button" data-id="${esc(a.id)}">${pic}<span><b>${esc(a.name)}</b><small>${a.stars ? `<span class="anc-stars">${stars(a.stars)}</span> · ` : ''}${kindLabel(a.kind) || 'Liegeplatz?'}</small><small>${esc(line2) || 'noch keine Notizen'}</small></span>${roseSvg(a.shield, 52, { bare: true, mark: wind })}</button></li>`;
+      })
+      .join('');
+    void this.drawMap(list, newMap);
+  }
+
+  private async drawMap(list: Anchorage[], _newMap: boolean): Promise<void> {
+    const token = ++this.mapToken;
+    if (!list.length) {
+      this.mapBox.replaceChildren();
+      this.markers = [];
+      return;
+    }
+    const wind = this.wind();
+    const w = 720, h = 760;
+    const res = await drawPlacesMap(list, w, h, {
+      color: (a) => (wind ? (a.shield.includes(wind) ? GREEN_DARK : GREY_PIN) : NAVY_PIN),
+      label: (a) => a.name,
+    });
+    if (token !== this.mapToken) return;
+    this.mapBox.replaceChildren(res.canvas);
+    this.markers = res.markers;
+  }
+
+  private mapClick(e: MouseEvent): void {
+    const c = this.mapBox.querySelector('canvas');
+    if (!c || !this.markers.length) return;
+    const r = c.getBoundingClientRect();
+    const k = c.width / r.width;
+    const x = (e.clientX - r.left) * k;
+    const y = (e.clientY - r.top) * k;
+    let best: MapMarker | null = null;
+    let bd = 34 * k;
+    for (const m of this.markers) {
+      const d = Math.hypot(m.x - x, m.y - y);
+      if (d < bd) {
+        bd = d;
+        best = m;
+      }
+    }
+    if (best) this.openDetail(best.a.id);
+  }
+
+  // ---------- Steckbrief ----------
+
+  private renderDetail(a: Anchorage): void {
+    const visits = this.visits.get(a.id) ?? [];
+    const fact = (label: string, v: string) => (v ? `<div class="anc-fact"><span>${label}</span><b>${esc(v)}</b></div>` : '');
+    const facts = [
+      fact('Grund', a.ground.join(', ')),
+      fact('Tiefe', depthText(a)),
+      fact('Halt', HOLDS.find((h) => h.id === a.hold)?.label ?? ''),
+      fact('Schwell', SWELLS.find((s) => s.id === a.swell)?.label ?? ''),
+    ].join('');
+    const sh = shieldText(a);
+    const sub = [a.stars ? `<span class="anc-stars">${stars(a.stars)}</span>` : '', kindLabel(a.kind), visits.length ? `${visits.length} ${visits.length === 1 ? 'Besuch' : 'Besuche'}` : ''].filter(Boolean).join(' · ');
+    const sec = (title: string, text: string) => (text.trim() ? `<h3>${title}</h3><p>${esc(text.trim())}</p>` : '');
+    const q = `${a.lat.toFixed(5)},${a.lon.toFixed(5)}`;
+    this.detail.innerHTML = `
+      <div class="panel-head"><button class="back" type="button" data-back>‹ Alle Plätze</button></div>
+      <div class="anc-hero${a.photo ? '' : ' nophoto'}">${a.photo ? `<img src="${a.photo}" alt="">` : ''}<div class="cap"><h2>${esc(a.name)}</h2>${sub}</div></div>
+      ${facts ? `<div class="anc-facts">${facts}</div>` : ''}
+      <div class="anc-shield">${roseSvg(a.shield, 130)}<div><b>Geschützt bei Wind aus</b><br>${sh || '<span class="hint">noch nicht eingetragen</span>'}</div></div>
+      <div class="anc-sec">
+        ${sec('🍝 Restaurant', a.resto)}
+        ${sec('📝 Notizen', a.notes)}
+        ${visits.length ? `<h3>⛵ Besuche</h3><ul class="anc-visits">${visits.map((v) => `<li>${fmtDate(v.date)}${v.toernName ? ` · ${esc(v.toernName)}${v.dayNo ? `, Tag ${v.dayNo}` : ''}` : ''}</li>`).join('')}</ul>` : ''}
+        <p class="hint">Position: ${posText(a.lat, a.lon)}</p>
+      </div>
+      <div class="anc-btns">
+        <button class="btn btn-primary" type="button" id="anc-edit-btn">✏️ Bearbeiten</button>
+        <a class="btn btn-secondary" href="geo:${q}?q=${q}(${encodeURIComponent(a.name)})">🧭 In Karten-App</a>
+      </div>
+      <button class="btn btn-secondary" type="button" id="anc-del-btn" style="margin-top:22px">🗑️ Platz löschen</button>`;
+    $('anc-edit-btn').onclick = () => this.openEdit(a.id);
+    $('anc-del-btn').onclick = async () => {
+      if (!window.confirm(`„${a.name}“ mit allen Notizen löschen? Er wird auch nicht wieder automatisch angelegt.`)) return;
+      a.removed = true;
+      a.updatedAt = Date.now();
+      await putAnchorage(a);
+      this.visits = visitsOf(this.places, this.days, this.toerns);
+      void this.updateTile();
+      history.back();
+    };
+  }
+
+  // ---------- Eingabe ----------
+
+  private renderEdit(src: Anchorage): void {
+    const a: Anchorage = structuredClone(src);
+    this.editing = { a, id: src.id };
+    const seg = (key: 'kind' | 'hold' | 'swell', opts: { id: string; label: string }[]) =>
+      `<div class="seg3" data-seg="${key}">${opts.map((o) => `<button type="button" data-v="${o.id}" class="${a[key] === o.id ? 'on' : ''}">${o.label}</button>`).join('')}</div>`;
+    const visits = this.visits.get(src.id) ?? [];
+    this.edit.innerHTML = `
+      <div class="panel-head"><button class="back" type="button" data-back>‹ Zurück</button><h2>Ankerplatz-Notiz</h2></div>
+      <div class="anc-form">
+        ${visits.length ? `<p class="hint" style="margin-top:0">Aus ${visits.length === 1 ? 'dem Tag' : 'den Tagen'} ${visits.map((v) => fmtDate(v.date)).join(', ')}. Position ${posText(a.lat, a.lon)}.</p>` : `<p class="hint" style="margin-top:0">Position ${posText(a.lat, a.lon)} (Ende der GPX-Route).</p>`}
+        <label class="field">Name<input type="text" id="ae-name" maxlength="60" value="${esc(a.name)}"></label>
+        <span class="lbl">Liegeplatz</span>${seg('kind', KINDS.map((k) => ({ id: k.id, label: `${k.icon} ${k.label}` })))}
+        <span class="lbl">Grund</span><div class="chips" id="ae-ground">${GROUNDS.map((g) => `<button type="button" class="chip ${a.ground.includes(g) ? 'on' : ''}" data-g="${g}">${a.ground.includes(g) ? '✓ ' : ''}${g}</button>`).join('')}</div>
+        <div class="two">
+          <label class="field">Tiefe von (m)<input type="text" inputmode="decimal" id="ae-dmin" value="${a.depthMin ?? ''}" placeholder="z. B. 6"></label>
+          <label class="field">bis (m)<input type="text" inputmode="decimal" id="ae-dmax" value="${a.depthMax ?? ''}" placeholder="z. B. 9"></label>
+        </div>
+        <span class="lbl">Halt</span>${seg('hold', HOLDS)}
+        <span class="lbl">Schwell</span>${seg('swell', SWELLS)}
+        <span class="lbl">Geschützt bei Wind aus … (Richtungen antippen)</span>
+        <div class="rose-wrap" id="ae-rose">${roseSvg(a.shield, 220, { tap: true })}</div>
+        <label class="field">Restaurant<input type="text" id="ae-resto" maxlength="160" value="${esc(a.resto)}" placeholder="z. B. Lo Scoglio, 10 min mit dem Dinghy, reservieren"></label>
+        <label class="field">Notizen<textarea id="ae-notes" rows="4" maxlength="1000" placeholder="z. B. früh kommen, Schutzgebiet nur Bojen, Schnorcheln an der Nordseite">${esc(a.notes)}</textarea></label>
+        <span class="lbl">Bewertung</span><div class="star-row" id="ae-stars"></div>
+        <span class="lbl">Foto</span>
+        <div id="ae-photo"></div>
+        <label class="btn btn-secondary" style="display:flex;align-items:center;justify-content:center">📷 Foto wählen<input type="file" accept="image/*" id="ae-file" hidden></label>
+        <button class="btn btn-primary" type="button" id="ae-save" style="margin-top:18px">💾 Speichern</button>
+        <p class="hint" id="ae-status"></p>
+      </div>`;
+    const drawStars = () => {
+      $('ae-stars').innerHTML = [1, 2, 3, 4, 5].map((n) => `<button type="button" data-s="${n}" aria-label="${n} Sterne">${n <= a.stars ? '★' : '☆'}</button>`).join('');
+    };
+    const drawPhoto = () => {
+      $('ae-photo').innerHTML = a.photo ? `<img src="${a.photo}" alt="" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px">` : '<p class="hint" style="margin-top:0">Noch kein Foto.</p>';
+    };
+    drawStars();
+    drawPhoto();
+    this.edit.querySelectorAll<HTMLElement>('[data-seg]').forEach((box) =>
+      box.addEventListener('click', (e) => {
+        const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-v]');
+        if (!b) return;
+        const key = box.dataset.seg as 'kind' | 'hold' | 'swell';
+        const v = b.dataset.v ?? '';
+        const next = a[key] === v ? '' : v; // nochmal tippen = abwählen
+        (a as unknown as Record<string, string>)[key] = next;
+        box.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.v === next));
+      }),
+    );
+    $('ae-ground').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-g]');
+      if (!b) return;
+      const g = b.dataset.g!;
+      a.ground = a.ground.includes(g) ? a.ground.filter((x) => x !== g) : GROUNDS.filter((x) => x === g || a.ground.includes(x));
+      b.classList.toggle('on', a.ground.includes(g));
+      b.textContent = `${a.ground.includes(g) ? '✓ ' : ''}${g}`;
+    });
+    $('ae-rose').addEventListener('click', (e) => {
+      const d = (e.target as Element).closest('[data-dir]')?.getAttribute('data-dir') as Dir | null;
+      if (!d) return;
+      a.shield = a.shield.includes(d) ? a.shield.filter((x) => x !== d) : DIRS.filter((x) => x === d || a.shield.includes(x));
+      $('ae-rose').innerHTML = roseSvg(a.shield, 220, { tap: true });
+    });
+    $('ae-stars').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-s]');
+      if (!b) return;
+      const n = Number(b.dataset.s);
+      a.stars = a.stars === n ? 0 : n;
+      drawStars();
+    });
+    $<HTMLInputElement>('ae-file').addEventListener('change', async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      try {
+        const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+        a.photo = toDataUrl(bmp, 960);
+        bmp.close();
+        drawPhoto();
+      } catch {
+        $('ae-status').textContent = 'Das Foto ließ sich nicht lesen.';
+      }
+    });
+    $('ae-save').addEventListener('click', async () => {
+      const num = (id: string) => {
+        const v = $<HTMLInputElement>(id).value.trim().replace(',', '.');
+        const n = Number(v);
+        return v && Number.isFinite(n) && n >= 0 ? Math.round(n * 10) / 10 : null;
+      };
+      a.name = $<HTMLInputElement>('ae-name').value.trim() || src.name;
+      a.depthMin = num('ae-dmin');
+      a.depthMax = num('ae-dmax');
+      if (a.depthMin != null && a.depthMax != null && a.depthMax < a.depthMin) [a.depthMin, a.depthMax] = [a.depthMax, a.depthMin];
+      a.resto = $<HTMLInputElement>('ae-resto').value.trim();
+      a.notes = $<HTMLTextAreaElement>('ae-notes').value.trim();
+      a.updatedAt = Date.now();
+      try {
+        await putAnchorage(a);
+      } catch (err) {
+        $('ae-status').textContent = `Speichern ging nicht: ${err instanceof Error ? err.message : String(err)}`;
+        return;
+      }
+      const i = this.places.findIndex((p) => p.id === a.id);
+      if (i >= 0) this.places[i] = a;
+      this.editing = null;
+      void this.updateTile();
+      history.back();
+    });
+  }
+
+  // ---------- PDF ----------
+
+  private async makePdf(): Promise<void> {
+    const btn = $<HTMLButtonElement>('anc-pdf-btn');
+    btn.disabled = true;
+    $('anc-pdf').hidden = true;
+    $('anc-status').textContent = 'Revierhandbuch wird erstellt …';
+    try {
+      // von West nach Ost, dann Nord nach Süd: so folgen die Nummern grob der Küste
+      const list = this.filtered().sort((a, b) => a.lon - b.lon || b.lat - a.lat);
+      const vs = list.flatMap((a) => this.visits.get(a.id) ?? []);
+      const tids = new Set(vs.map((v) => v.toernId));
+      const years = vs.map((v) => v.date.slice(0, 4)).filter(Boolean).sort();
+      const yr = years.length ? (years[0] === years[years.length - 1] ? years[0] : `${years[0]}–${years[years.length - 1]}`) : '';
+      const tName = this.toerns.find((t) => t.id === this.toernSel.value)?.name;
+      const subtitle = [
+        `${list.length} ${list.length === 1 ? 'Platz' : 'Plätze'}`,
+        tName ? `aus „${tName}“` : tids.size ? `aus ${tids.size} ${tids.size === 1 ? 'Törn' : 'Törns'}` : '',
+        yr ? `(${yr})` : '',
+      ].filter(Boolean).join(' ');
+      this.pdf = await makeHandbook({ places: list, visits: this.visits, subtitle, fileBase: `Revierhandbuch${tName ? `-${tName.replace(/[^\p{L}\p{N}]+/gu, '-')}` : ''}` });
+      $('anc-status').textContent = `Fertig: ${this.pdf.name}`;
+      $('anc-pdf').hidden = false;
+      $('anc-share').hidden = !canShareFile(this.pdf);
+    } catch (err) {
+      console.error(err);
+      $('anc-status').textContent = `Fehler: ${err instanceof Error ? err.message : String(err)}`;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+}

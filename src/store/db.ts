@@ -6,6 +6,7 @@ import type { Weather } from '../weather';
 import type { DayLog, EngineToern } from '../logbook/dayLog';
 import type { MapStyle } from '../render/routeCard';
 import type { CrewMember } from '../render/crewCard';
+import type { Anchorage } from '../anchor/anchorage';
 
 /** Gespeicherter Tagesfilm. Das Video liegt als Blob in IndexedDB (auf dem Gerät, nicht im Arbeitsspeicher). */
 export interface DayFilm {
@@ -29,6 +30,8 @@ export interface DayFilm {
   weather?: Weather;
   /** Logbuch-Pflichtangaben (Motor, Tanks, Batterie, Liegeplatz) */
   log?: DayLog;
+  /** Vorschaubild der letzten Aufnahme des Tages (JPEG-data-URL), z. B. für Meine Ankerplätze */
+  thumb?: string;
 }
 
 export interface Toern {
@@ -50,7 +53,7 @@ export interface Toern {
 }
 
 const DB_NAME = 'toernclip';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -64,6 +67,8 @@ function db(): Promise<IDBDatabase> {
         const s = d.createObjectStore('days', { keyPath: 'id' });
         s.createIndex('toernId', 'toernId');
       }
+      // Version 2: Meine Ankerplätze (törnübergreifend)
+      if (!d.objectStoreNames.contains('anchorages')) d.createObjectStore('anchorages', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -82,6 +87,19 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
         t.onabort = () => reject(t.error ?? new Error('Speichern abgebrochen (Speicher voll?)'));
       }),
   );
+}
+
+/** Alle Tage aller Törns (ohne Videos zu laden, die bleiben Blobs auf dem Gerät). */
+export async function listAllDays(): Promise<DayFilm[]> {
+  return tx<DayFilm[]>('days', 'readonly', (s) => s.getAll());
+}
+
+export async function listAnchorages(): Promise<Anchorage[]> {
+  return tx<Anchorage[]>('anchorages', 'readonly', (s) => s.getAll());
+}
+
+export async function putAnchorage(a: Anchorage): Promise<void> {
+  await tx('anchorages', 'readwrite', (s) => s.put(a));
 }
 
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

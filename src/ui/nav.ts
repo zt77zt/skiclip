@@ -105,6 +105,28 @@ export function openPanel(id: string): void {
   apply(s);
 }
 
+/** Weitere Ebene innerhalb einer Unterseite (z. B. Steckbrief eines Ankerplatzes); die Zurück-Taste kehrt zurück. */
+export function pushSub(extra: Record<string, unknown>): void {
+  const s = { tab: state.tab, panel: state.panel, depth: state.depth + 1, ...extra };
+  history.pushState(s, '');
+  state = s;
+  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+}
+
+/** Unterseite in einem anderen Bereich öffnen (z. B. aus Heute in Mehr → Ankerplätze) */
+export function openPanelIn(tab: Tab, id: string, then?: () => void): void {
+  if (state.tab === tab && state.panel === id) {
+    then?.();
+    return;
+  }
+  openTab(tab);
+  // openTab kann über history.go asynchron springen
+  setTimeout(() => {
+    openPanel(id);
+    then?.();
+  }, 60);
+}
+
 /** Ergebnis-Karte (Video) dort zeigen, wo sie hingehört: Tagesfilm in Heute, sonst im Törn. */
 export function placeResult(where: 'heute' | 'toern'): void {
   const card = document.getElementById('result-card');

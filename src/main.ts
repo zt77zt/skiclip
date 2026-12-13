@@ -42,6 +42,8 @@ import type { BoatKind } from './render/boat';
 import { fitMusic } from './media/music';
 import { preloadLogos } from './brand/logo';
 import { StoryPanel } from './ui/storyPanel';
+import { AnchorPanel } from './ui/anchorPanel';
+import { mediaThumb } from './media/thumb';
 
 // Logo für Filme und PDFs früh laden (offline aus dem Cache)
 void preloadLogos();
@@ -992,6 +994,9 @@ saveBtn.addEventListener('click', async () => {
   try {
     const toern = await toernPanel.toernForSaving();
     await requestPersistence();
+    // letzte Aufnahme = meist die Ankunft in der Bucht: als Bild für Meine Ankerplätze
+    const lastItem = [...items].reverse().find((it) => it.state === 'ready');
+    const thumb = lastItem ? await mediaThumb(lastItem).catch(() => undefined) : undefined;
     const { replaced } = await saveDay({
       toernId: toern.id,
       date: rk.day.date || todayIso(),
@@ -1008,8 +1013,10 @@ saveBtn.addEventListener('click', async () => {
       weather: hasWeather(rk.day.weather) ? rk.day.weather : undefined,
       // aktuelle Angaben nehmen, auch wenn sie nach dem Erstellen des Films eingetragen wurden
       log: hasLog(logPanel.read()) ? logPanel.read() : undefined,
+      thumb,
     });
     saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Zu finden unten im Bereich „Törn“.`;
+    void anchorPanel.updateTile();
     resultSaved = true;
     await toernPanel.refresh();
     void milesPanel.refresh();
@@ -1464,6 +1471,21 @@ routePanel.dateChanged();
 renderList();
 
 // ---- Meilenkonto ----
+// ---- Meine Ankerplätze (Mehr) und Notiz aus dem Logbuch in Heute ----
+const anchorPanel = new AnchorPanel();
+void anchorPanel.updateTile();
+$<HTMLButtonElement>('log-anchor-btn').addEventListener('click', () => {
+  const hint = $('log-anchor-hint');
+  const route = routePanel.getRoute();
+  const last = route?.points[route.points.length - 1];
+  if (!last) {
+    hint.hidden = false;
+    hint.textContent = 'Erst die GPX-Datei des Tages laden: Der Ankerplatz ist das Ende der Route.';
+    return;
+  }
+  hint.hidden = true;
+  void anchorPanel.openForPoint({ lon: last[0], lat: last[1], name: dayFields.bay.value.trim() || dayFields.dest.value.trim(), berth: logPanel.read().berth });
+});
 const milesPanel = new MilesPanel({ skipper: () => skipper, defaultLang: () => currentLangs().primary });
 
 // ---- Teilen aus der Galerie (Web Share Target) ----
