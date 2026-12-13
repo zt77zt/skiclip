@@ -95,3 +95,9 @@ Deployment: `.github/workflows/pages.yml` baut bei jedem Push auf `main` und ver
 ## Logo
 - Tomeks Logo in `public/brand/` (`logo.svg` blau, `logo-white.svg` weiß, auf viewBox 34 90 295 210 zugeschnitten), Helfer `src/brand/logo.ts` (`preloadLogos`, `drawLogo`, `ownerLine`, `drawPdfFooter`).
 - Im Einsatz: Kopf und Fußzeile aller PDFs (Crew-Briefing, Meilennachweis mit Stempel neben der Unterschrift, Logbuch, Meilenkonto, Kombüsenplan), Danke-Abspann und Titel des Gesamtfilms, App-Symbol (`public/icons`, erzeugt aus dem weißen Logo), Kopfzeile der App, Dankeseite, HTML-Download von Törnbericht und Jahresrückblick.
+
+## Crew aus Tabelle, WhatsApp, Crewliste für Behörden
+- `src/crew/import.ts`: liest HTML-Tabellen (Buchungsportal), CSV/TSV, eingefügten Text und .xlsx (eigener kleiner ZIP-Leser). Spalten werden an Überschriften erkannt (DE/PL/EN), ohne Überschrift am Inhalt. „Nachname, Vorname“ in einer Spalte wird getrennt. Skipper-Zeile und leere Plätze werden übersprungen. Vorschau mit Haken, „Als Crew übernehmen“ oder „Zur Crew dazu“ (gleicher Name wird ergänzt). Vorlage `Crew-Vorlage.csv`.
+- Crewmitglied hat zusätzlich `first`, `last`, `phone`, `email`, `birth`, `nationality`, `doc`. Diese Angaben bleiben auf dem Gerät, nie im Film, nie an die KI.
+- 💬 WhatsApp pro Person über `https://wa.me/<Nummer>` (ohne gespeicherten Kontakt); Nummern ohne + bekommen die Ländervorwahl aus den Skipper-Einstellungen (Standard 49).
+- Crewliste-PDF (`src/certificate/crewList.ts`, `src/ui/crewListPanel.ts`): A4 quer, Anlass Crewliste/Einklarieren/Ausklarieren, Yacht, Hafen, Datum, Skipper + Crew mit Geburtsdatum, Nationalität, Ausweis, Unterschrift; Spaltenköpfe zweisprachig mit Englisch.

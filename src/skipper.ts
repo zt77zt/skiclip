@@ -25,6 +25,12 @@ export interface SkipperSettings {
   boardRules: string;
   /** KI darf Packliste und Bordregeln ergänzen */
   briefingAiExtras: boolean;
+  /** Für die Crewliste (nur auf dem Gerät): Geburtsdatum JJJJ-MM-TT, Nationalität, Ausweis-/Passnr. */
+  birth: string;
+  nationality: string;
+  docNo: string;
+  /** Ländervorwahl für Telefonnummern ohne +, z. B. "49" */
+  countryCode: string;
 }
 
 export const DEFAULT_SKIPPER: SkipperSettings = {
@@ -42,6 +48,10 @@ export const DEFAULT_SKIPPER: SkipperSettings = {
   packList: '',
   boardRules: '',
   briefingAiExtras: true,
+  birth: '',
+  nationality: '',
+  docNo: '',
+  countryCode: '49',
 };
 
 const KEY = 'toernclip.skipper';

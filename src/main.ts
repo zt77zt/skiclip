@@ -28,6 +28,7 @@ import { ToernPanel } from './ui/toernPanel';
 import { SignaturePad } from './ui/signaturePad';
 import { CertPanel } from './ui/certPanel';
 import { CrewPanel } from './ui/crewPanel';
+import { CrewListPanel } from './ui/crewListPanel';
 import { hasWeather, type Weather } from './weather';
 import { GalleyPanel } from './ui/galleyPanel';
 import { exportToern, importToern } from './store/backup';
@@ -232,6 +233,10 @@ for (const [k, id] of [
   ['licence', 'sk-licence'],
   ['licenceNo', 'sk-licence-no'],
   ['fullName', 'sk-full-name'],
+  ['birth', 'sk-birth'],
+  ['nationality', 'sk-nationality'],
+  ['docNo', 'sk-doc'],
+  ['countryCode', 'sk-cc'],
 ] as const) {
   const el = $<HTMLInputElement>(id);
   el.value = skipper[k];
@@ -1036,9 +1041,23 @@ const certPanel = new CertPanel(
   (b) => setBusy(b),
   () => busy,
 );
-const crewPanel = new CrewPanel((crew) => {
-  certPanel.setCrew(crew);
-  galleyPanel.refresh();
+const crewPanel = new CrewPanel(
+  (crew) => {
+    certPanel.setCrew(crew);
+    galleyPanel.refresh();
+    crewListPanel.refresh();
+  },
+  {
+    skipperNames: () => [skipper.fullName, skipper.name],
+    countryCode: () => skipper.countryCode || '49',
+  },
+);
+const crewListPanel = new CrewListPanel({
+  toern: () => toernPanel.currentToern(),
+  crew: () => crewPanel.members(),
+  skipper: () => skipper,
+  defaultLang: () => currentLangs().primary,
+  firstDate: () => toernPanel.days().map((d) => d.date).sort()[0] ?? null,
 });
 const galleyPanel = new GalleyPanel({
   toern: () => toernPanel.currentToern(),
@@ -1069,6 +1088,7 @@ toernPanel.onCurrent = (t) => {
   certPanel.set(t, toernPanel.days(), currentLangs().primary);
   certPanel.setCrew(crewPanel.members());
   galleyPanel.refresh();
+  crewListPanel.refresh();
   briefPanel.refresh();
   aiPanel?.refresh();
   aiToernPanel?.refresh();

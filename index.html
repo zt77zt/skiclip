@@ -173,8 +173,49 @@
         <details class="sub-card" id="crew-box">
           <summary>👥 Crew <span id="crew-count" class="hint"></span></summary>
           <p class="hint">Einmal pro Törn eintragen. Die Namen erscheinen im Abspann des Gesamtfilms, und die Meilennachweise lassen sich für alle auf einmal erstellen. Du als Skipper stehst automatisch dabei.</p>
+          <div class="lang-row">
+            <label id="crew-file-btn" class="btn btn-secondary small" for="crew-file">📋 Crew aus Tabelle laden</label>
+            <button id="crew-paste-btn" class="btn btn-secondary small" type="button">📝 Text einfügen</button>
+          </div>
+          <input id="crew-file" type="file" accept=".html,.htm,.txt,.csv,.tsv,.xlsx,text/html,text/plain,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+          <div id="crew-paste-box" hidden>
+            <label class="field">Tabelle hier einfügen (z. B. aus Excel, Google Tabellen oder einer Webseite markiert und kopiert)
+              <textarea id="crew-paste" rows="5" placeholder="Nachname;Vorname;Geburtsdatum;Telefon;E-Mail"></textarea>
+            </label>
+            <button id="crew-paste-read" class="btn btn-secondary small" type="button">Lesen</button>
+          </div>
+          <p class="hint">Geht mit der Datei vom Buchungsportal, Excel (.xlsx), CSV oder kopiertem Text. Die Spalten erkennt die App an den Überschriften, die Reihenfolge ist egal. „Nachname, Vorname“ in einer Spalte geht auch. <button id="crew-template" class="link-btn" type="button">Vorlage herunterladen</button></p>
+          <p id="crew-import-status" class="hint" hidden></p>
+          <div id="crew-import" class="crew-import" hidden>
+            <p id="crew-import-info" class="hint"></p>
+            <ul id="crew-import-list" class="crew-import-list"></ul>
+            <div class="lang-row">
+              <button id="crew-import-replace" class="btn btn-primary small" type="button">✓ Als Crew übernehmen</button>
+              <button id="crew-import-merge" class="btn btn-secondary small" type="button">➕ Zur Crew dazu</button>
+            </div>
+            <button id="crew-import-cancel" class="btn btn-secondary small" type="button">Abbrechen</button>
+          </div>
           <ol id="crew-list" class="crew-list"></ol>
           <button id="crew-add" class="btn btn-secondary" type="button">➕ Crewmitglied</button>
+          <p class="hint">🔒 Telefon, E-Mail, Geburtsdatum und Ausweis bleiben auf diesem Handy. Sie kommen nicht in Filme und gehen nicht an die KI. Der 💬-Knopf öffnet WhatsApp direkt mit der Nummer, ohne dass du einen Kontakt speichern musst.</p>
+          <h3 class="ait-head">🛂 Crewliste für Behörden</h3>
+          <p class="hint">Zum Ein- und Ausklarieren oder für Charter und Hafen: Yacht, Skipper und Crew mit Geburtsdatum, Nationalität und Ausweisnummer, dazu deine Unterschrift. Spaltenköpfe immer auch auf Englisch.</p>
+          <div class="lang-row">
+            <label class="field">Anlass
+              <select id="cl-kind"><option value="list">Crewliste</option><option value="in">Einklarieren</option><option value="out">Ausklarieren</option></select>
+            </label>
+            <label class="field">Datum<input id="cl-date" type="date" /></label>
+          </div>
+          <label class="field">Hafen (optional)<input id="cl-port" type="text" maxlength="60" placeholder="z. B. Marina Kaštela" /></label>
+          <label class="field">Sprache
+            <select id="cl-lang" class="wide-select"><option value="de">Deutsch + Englisch</option><option value="pl">Polski + English</option><option value="en">English</option></select>
+          </label>
+          <p id="cl-info" class="hint" hidden></p>
+          <button id="cl-btn" class="btn btn-secondary" type="button">🛂 Crewliste als PDF</button>
+          <div id="cl-pdf" class="lang-row" hidden>
+            <button id="cl-share" class="btn btn-primary small" type="button">📤 Teilen</button>
+            <button id="cl-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
+          </div>
           <h3 class="ait-head">🍳 Kombüsenplan zum Ausdrucken</h3>
           <p class="hint">Vor dem Törn ausdrucken und an Bord aufhängen. Jeder kreuzt an, wann er Frühstück, Kochen oder Spülen übernimmt. Du als Skipper bist nicht eingeplant.</p>
           <div class="lang-row">
@@ -340,6 +381,14 @@
           <label class="field">Höchste Lizenz<input id="sk-licence" type="text" maxlength="40" /></label>
           <label class="field">Lizenz-Nr. (optional)<input id="sk-licence-no" type="text" maxlength="40" /></label>
         </div>
+        <h3 class="sub-head">Für die Crewliste (Ein- und Ausklarieren)</h3>
+        <div class="lang-row">
+          <label class="field">Geburtsdatum<input id="sk-birth" type="date" /></label>
+          <label class="field">Nationalität<input id="sk-nationality" type="text" maxlength="40" /></label>
+        </div>
+        <label class="field">Ausweis- oder Passnr.<input id="sk-doc" type="text" maxlength="40" /></label>
+        <label class="field">Ländervorwahl für Telefonnummern ohne +<input id="sk-cc" type="text" maxlength="4" inputmode="numeric" /></label>
+        <p class="hint">Bleibt nur auf diesem Handy.</p>
         <div class="field">Unterschrift
           <canvas id="sig-pad" class="sig-pad" width="900" height="300" aria-label="Hier mit dem Finger unterschreiben"></canvas>
           <p class="hint">Mit dem Finger ins Feld unterschreiben oder ein Foto der Unterschrift (auf weißem Papier) laden. Bleibt nur auf diesem Handy.</p>

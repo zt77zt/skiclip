@@ -70,7 +70,7 @@ video { width: 100%; max-height: 70vh; background: #000; border-radius: 12px; di
 
 .field { display: block; color: var(--muted); font-size: 0.9rem; font-weight: 600; margin-top: 12px; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-input[type='text'], input[type='date'], input[type='number'], textarea {
+input[type='text'], input[type='date'], input[type='number'], input[type='tel'], input[type='email'], textarea {
   display: block; width: 100%; margin-top: 6px; min-height: 52px; padding: 12px 14px;
   border: 1px solid #2c5378; border-radius: 12px; background: #0e2740; color: var(--fg);
   font: inherit; font-size: 1rem;
@@ -114,6 +114,18 @@ select { font: inherit; }
 .crew-row input { margin-top: 0; }
 .crew-row select { grid-column: 1; margin-top: 0; }
 .crew-row .icon-btn { grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+.crew-row .crew-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; }
+.crew-row .crew-actions[hidden] { display: none; }
+.crew-row .crew-actions .btn { flex: 1; text-decoration: none; text-align: center; }
+.crew-row .crew-details { grid-column: 1 / -1; }
+.crew-row .crew-details summary { color: var(--muted); padding: 4px 0; cursor: pointer; }
+.crew-import { background: #12304d; border-radius: 12px; padding: 10px; margin: 8px 0; display: grid; gap: 8px; }
+.crew-import-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.crew-import-list .check { align-items: flex-start; }
+.crew-import-list .imp-txt { display: grid; gap: 2px; }
+.crew-import-list .imp-txt .hint { margin: 0; font-size: 0.85rem; word-break: break-word; }
+.link-btn { background: none; border: 0; padding: 0; color: #ffb547; text-decoration: underline; font: inherit; cursor: pointer; }
+label.btn.disabled { opacity: 0.5; pointer-events: none; }
 .cert-days { display: grid; gap: 6px; margin-top: 6px; }
 .cert-days label { display: flex; gap: 10px; align-items: center; min-height: 44px; padding: 4px 10px; border-radius: 10px; background: #12304d; font-weight: 400; }
 .cert-days input { width: 22px; height: 22px; flex: none; }

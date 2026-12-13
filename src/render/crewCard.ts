@@ -7,8 +7,20 @@ import { fitText, font } from './text';
 import { smooth } from './timeline';
 
 export interface CrewMember {
+  /** „Vorname Nachname“, so wie er überall angezeigt wird */
   name: string;
   fn: CrewFunction;
+  /** getrennt, falls bekannt (z. B. aus einer Tabelle); sonst aus name abgeleitet */
+  first?: string;
+  last?: string;
+  /** Nur auf dem Handy: nie im Film, nie an die KI */
+  phone?: string;
+  email?: string;
+  /** Geburtsdatum JJJJ-MM-TT */
+  birth?: string;
+  nationality?: string;
+  /** Ausweis- oder Passnummer */
+  doc?: string;
 }
 
 /** Dauer des Crew-Abspanns: Zeit zum Lesen, 4 bis 9 Sekunden. */
