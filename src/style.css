@@ -1,5 +1,5 @@
 :root {
-  --bg: #0b1f33;
+  --bg: #0d2b47;
   --card: #12304d;
   --fg: #f2f6fa;
   --muted: #a9bdd0;
@@ -263,7 +263,7 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 /* Story-Bild */
 .story-box { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(169, 189, 208, 0.25); }
 .story-box h3 { margin: 0 0 6px; }
-.story-img { display: block; width: 100%; max-width: 360px; margin: 12px auto; aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); background: #0b1f33; }
+.story-img { display: block; width: 100%; max-width: 360px; margin: 12px auto; aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); background: #0d2b47; }
 .story-pick { display: flex; align-items: center; justify-content: center; gap: 14px; margin-bottom: 10px; }
 .story-pick .btn { width: auto; min-width: 72px; margin: 0; }
 .story-pick span { min-width: 120px; text-align: center; margin: 0; }
