@@ -55,25 +55,28 @@ export function routeExtraSec(placed: number): number {
   return placed > 0 ? Math.min(3, 0.6 + 0.3 * placed) : 0;
 }
 
-/** Kurzer Grund, warum ein Foto nicht auf der Karte liegt (für die Fotoliste). */
+/** Zeitspanne der GPX als „09:27“ bis „17:14“ (Zeitzone des Handys), oder null ohne Zeiten. */
+export function gpxSpan(route: RouteData): { from: string; to: string } | null {
+  if (route.startMs === undefined || !route.tSec?.length) return null;
+  const hm = (ms: number) => {
+    const d = new Date(ms);
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  return { from: hm(route.startMs), to: hm(route.startMs + route.tSec[route.tSec.length - 1] * 1000) };
+}
+
+/** Kurzer Hinweis, wenn ein Foto nicht auf der Karte liegt: Grund in zwei, drei Wörtern und welche Uhrzeit passt. */
 export function photoPlaceReason(route: RouteData, meta: PhotoMeta | null | undefined, file: File, manual = false): string {
   if (meta === undefined) return '';
+  const span = gpxSpan(route);
+  if (!span) return 'GPX bitte neu laden.';
+  const ask = `Uhrzeit zwischen ${span.from} und ${span.to} eintragen.`;
+  if (manual) return ask;
   const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-  const hasGps = !!meta && meta.lat !== null && meta.lon !== null;
-  if (!meta || (meta.timeMs === null && !hasGps)) {
-    return heic
-      ? 'Nicht auf der Karte: HEIC-Fotos kann die App noch nicht lesen.'
-      : 'Nicht auf der Karte: keine Aufnahmezeit im Foto (z. B. über WhatsApp erhalten, Screenshot oder bearbeitet).';
-  }
-  if (meta.timeMs === null) return 'Nicht auf der Karte: Foto-Position liegt über 3 km von der Route entfernt.';
-  if (route.startMs === undefined || !route.tSec?.length) {
-    return 'Nicht auf der Karte: GPX bitte noch einmal laden (wurde vor dem Update geladen).';
-  }
-  const end = route.startMs + route.tSec[route.tSec.length - 1] * 1000;
-  const hm = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-  const day = (ms: number) => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  const shot = day(meta.timeMs) !== day(route.startMs) ? `${day(meta.timeMs)} ${hm(meta.timeMs)}` : hm(meta.timeMs);
-  return `Nicht auf der Karte: ${manual ? 'eingestellt' : 'aufgenommen'} ${shot} Uhr, GPX läuft ${day(route.startMs)} ${hm(route.startMs)} bis ${hm(end)} Uhr.`;
+  if (!meta || meta.timeMs === null) return `${heic ? 'HEIC-Foto' : 'Keine Aufnahmezeit'}. ${ask}`;
+  const d = new Date(meta.timeMs);
+  const sameDay = new Date(route.startMs!).toDateString() === d.toDateString();
+  return `${sameDay ? 'Passt zeitlich nicht' : 'Anderer Tag'}. ${ask}`;
 }
 
 /** Von Hand gesetzte Uhrzeit „HH:MM“ am Tag der GPX (Zeitzone des Handys) als Foto-Zeit. */

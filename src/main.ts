@@ -18,7 +18,7 @@ import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, typ
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { MilesPanel } from './ui/milesPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
-import { manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
+import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
@@ -517,6 +517,11 @@ function renderList(): void {
           const exifFits = !!placePhoto(route, it.meta);
           inp.value = it.mapTime ?? (exifFits ? metaHm(it.meta) : '');
           inp.disabled = busy;
+          const gs = gpxSpan(route);
+          if (gs) {
+            inp.min = gs.from;
+            inp.max = gs.to;
+          }
           inp.onchange = () => {
             const v = inp.value;
             it.mapTime = v && !(exifFits && v === metaHm(it.meta)) ? v : undefined;
@@ -541,7 +546,7 @@ function renderList(): void {
         if (!photoPlaceOf(it)) {
           const why = it.mapTime
             ? photoPlaceReason(route, manualMeta(route, it.mapTime), it.file, true)
-            : photoPlaceReason(route, it.meta, it.file) + (route.tSec?.length ? ' Du kannst oben die Uhrzeit selbst eintragen.' : '');
+            : photoPlaceReason(route, it.meta, it.file);
           if (why) {
             const w = document.createElement('div');
             w.className = 'why';
@@ -581,7 +586,7 @@ function updateMapPhotosHint(): void {
   hint.textContent =
     n === photos.length
       ? `Alle ${n} Fotos liegen auf der Route.`
-      : `${n} von ${photos.length} Fotos liegen auf der Route. Die anderen passen zeitlich nicht zur GPX-Aufzeichnung (oder haben keine Aufnahmezeit).`;
+      : `${n} von ${photos.length} Fotos liegen auf der Route. Bei den anderen in der Fotoliste die Uhrzeit eintragen.`;
 }
 
 /** Zeitplan, wie er beim Export entsteht (für die Längenanzeige). */
