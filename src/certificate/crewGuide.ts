@@ -9,6 +9,7 @@ import type { Lang } from '../i18n';
 import { functionName, type CrewFunction, type Yacht } from './certificate';
 import { f, GOLD, GREY, LINE, M, NAVY, page, PH, PW, wrap } from './logbook';
 import { canvasesToPdf } from './pdf';
+import { loadSkipper } from '../skipper';
 
 export interface CrewGuideData {
   lang: Lang;
@@ -28,12 +29,14 @@ export interface CrewGuideData {
   fileBase: string;
   /** Packliste: auf neuer Seite (Standard) oder mit Balken abgesetzt auf derselben Seite */
   packStart?: 'page' | 'banner';
+  /** Webseite für die Fußzeile; ohne Angabe aus den Skipper-Einstellungen */
+  website?: string;
 }
 
 const T = {
-  de: { head: 'Crew-Briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'Infos zum Törn', extraPack: 'Außerdem einpacken', extraRules: 'Außerdem', rules: 'Bordregeln', page: 'Seite', foot: 'Erstellt mit Törnclip.' },
-  pl: { head: 'Odprawa załogi', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', info: 'Informacje o rejsie', extraPack: 'Zabierz także', extraRules: 'Ponadto', rules: 'Zasady na pokładzie', page: 'Strona', foot: 'Utworzono w Törnclip.' },
-  en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', foot: 'Made with Törnclip.' },
+  de: { head: 'Crew-Briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'Infos zum Törn', extraPack: 'Außerdem einpacken', extraRules: 'Außerdem', rules: 'Bordregeln', page: 'Seite', foot: 'Erstellt mit Törnclip' },
+  pl: { head: 'Odprawa załogi', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', info: 'Informacje o rejsie', extraPack: 'Zabierz także', extraRules: 'Ponadto', rules: 'Zasady na pokładzie', page: 'Strona', foot: 'Utworzono w Törnclip' },
+  en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', foot: 'Made with Törnclip' },
 };
 
 const BOTTOM = PH - 145;
@@ -274,6 +277,8 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   }
 
   // ---- Fußzeilen ----
+  const year = new Date().getFullYear();
+  const website = (d.website ?? loadSkipper().website ?? '').trim();
   pages.forEach((p, n) => {
     const x = p.getContext('2d')!;
     x.strokeStyle = LINE;
@@ -285,7 +290,9 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     x.font = f(400, 26);
     x.fillStyle = GREY;
     x.textAlign = 'left';
-    x.fillText(`${d.toernName} · ${t.foot}`, M, PH - 100, PW - 2 * M - 220);
+    // Fußzeile: Herkunft sichtbar für die Crew, z. B. „Erstellt mit Törnclip · © 2026 Tomasz Ziemiakowski · www.tomzimi.eu“
+    const owner = [d.skipper.trim() && `© ${year} ${d.skipper.trim()}`, website].filter(Boolean).join(' · ');
+    x.fillText([t.foot, owner].filter(Boolean).join(' · '), M, PH - 100, PW - 2 * M - 220);
     x.textAlign = 'right';
     x.fillText(`${t.page} ${n + 1}/${pages.length}`, PW - M, PH - 100);
     x.textAlign = 'left';
