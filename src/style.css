@@ -222,6 +222,9 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .gal-n input, #gal-days { width: 100%; }
 .weather-row { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 10px; }
 .weather-row select { display: block; width: 100%; margin-top: 6px; min-height: 52px; border-radius: 12px; border: 1px solid #2c5378; background: #0e2740; color: var(--fg); font: inherit; font-size: 1rem; padding: 0 8px; }
+.eng-row { display: grid; gap: 10px; }
+.eng-row.twin { grid-template-columns: 1fr 1fr; }
+.eng-row:not(.twin) .twin-only { display: none; }
 .wx-row2 { grid-template-columns: 1fr 1fr; margin-top: 10px; }
 .wx-fetch { margin: 12px 0 4px; padding: 12px; border-radius: 14px; background: #10304d; }
 .wx-fetch-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; align-items: end; }

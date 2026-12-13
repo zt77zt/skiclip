@@ -29,6 +29,8 @@ export interface LogbookData {
   fileBase: string;
   /** Motorstunden bei Übernahme/Rückgabe der Yacht */
   engine?: EngineToern;
+  /** Katamaran mit zwei Motoren */
+  twin?: boolean;
 }
 
 const T = {
@@ -249,6 +251,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
   };
   const days = [...d.days].sort((a, b) => a.date.localeCompare(b.date));
   const series = engineSeries(days.map((x) => x.log), d.engine?.handover ?? null);
+  const series2 = d.twin ? engineSeries(days.map((x) => x.log), d.engine?.handover2 ?? null, true) : null;
   const pages: HTMLCanvasElement[] = [];
   const total = days.length + 1;
 
@@ -313,7 +316,9 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
         .map(([k, n]) => `${n}× ${lt.berthsShort[k]}`)
         .join(' · ');
       y = techBoxes(ctx, y - 12, [
-        [lt.engineTotal, tot.engine ? `${fmt(tot.engine, d.lang)} h` : '–', tot.engFrom != null && tot.engTo != null ? `${fmt(tot.engFrom, d.lang)} → ${fmt(tot.engTo, d.lang)}` : ''],
+        d.twin
+          ? [lt.engineTotal, tot.engine || tot.engine2 ? `${fmt(tot.engine, d.lang)} / ${fmt(tot.engine2, d.lang)} h` : '–', lt.portStb]
+          : [lt.engineTotal, tot.engine ? `${fmt(tot.engine, d.lang)} h` : '–', tot.engFrom != null && tot.engTo != null ? `${fmt(tot.engFrom, d.lang)} → ${fmt(tot.engTo, d.lang)}` : ''],
         [lt.fuelTotal, tot.fuel ? `${fmt(tot.fuel, d.lang, 0)} l` : '–', ''],
         [lt.waterTotal, tot.water ? `${fmt(tot.water, d.lang, 0)} l` : '–', ''],
         [lt.nights, nights ? String(Object.values(tot.berths).reduce((a, b) => a + b, 0)) : '–', nights],
@@ -412,7 +417,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
     let techH = 0;
     if (log) {
       const y0 = y;
-      y = techBoxes(ctx, y, logBoxes(log, d.lang, series[i])) + 24;
+      y = techBoxes(ctx, y, logBoxes(log, d.lang, series[i], series2?.[i])) + 24;
       const notes = log.notes.trim();
       if (notes) {
         ctx.font = f(400, 30);

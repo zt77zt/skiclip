@@ -1237,6 +1237,11 @@ logPanel.attach({
   toern: () => toernPanel.currentToern(),
   days: () => toernPanel.days(),
   date: () => dayFields.date.value,
+  twin: () => currentBoat() === 'cat',
+});
+boatSelect.addEventListener('change', () => {
+  logPanel.refresh();
+  logbookPanel.refresh();
 });
 dayFields.date.addEventListener('change', () => logPanel.refresh());
 const logbookPanel = new LogbookPanel(
@@ -1244,8 +1249,9 @@ const logbookPanel = new LogbookPanel(
     toern: () => toernPanel.currentToern(),
     days: () => toernPanel.days(),
     date: () => dayFields.date.value,
+    twin: () => currentBoat() === 'cat',
     defaultLang: () => currentLangs().primary,
-    make: async (lang, engine) => {
+    make: async (lang, engine, twin) => {
       const t = toernPanel.currentToern();
       if (!t) throw new Error('Kein Törn gewählt.');
       const { makeLogbook } = await import('./certificate/logbook');
@@ -1262,6 +1268,7 @@ const logbookPanel = new LogbookPanel(
         mapStyle: currentMapStyle(),
         fileBase: `${base}-${safeName(t.name.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss'))}`,
         engine,
+        twin,
       });
     },
   },

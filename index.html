@@ -94,8 +94,14 @@
           <summary>📓 Logbuch: Motor, Tanks, Batterie <span id="log-count" class="hint"></span></summary>
           <p class="hint">Für das Törnlogbuch (PDF). Alles freiwillig, bleibt auf dem Handy. Nach dem Speichern des Tagesfilms kannst du hier weiter eintragen, es wird übernommen.</p>
           <h3 class="sub-head">Motorstunden</h3>
-          <label class="field" id="log-handover-box">Zählerstand bei der Bootsübernahme (einmal pro Törn)<input id="log-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
-          <label class="field">Zählerstand am Abend<input id="log-eng-end" type="text" inputmode="decimal" placeholder="z. B. 1208" /></label>
+          <div class="eng-row" id="log-handover-box">
+            <label class="field"><span data-l1="Zählerstand bei der Bootsübernahme (einmal pro Törn)" data-l2="Backbord bei Übernahme">Zählerstand bei der Bootsübernahme (einmal pro Törn)</span><input id="log-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
+            <label class="field twin-only">Steuerbord bei Übernahme<input id="log-handover2" type="text" inputmode="decimal" placeholder="z. B. 1150" /></label>
+          </div>
+          <div class="eng-row">
+            <label class="field"><span data-l1="Zählerstand am Abend" data-l2="Backbord am Abend">Zählerstand am Abend</span><input id="log-eng-end" type="text" inputmode="decimal" placeholder="z. B. 1208" /></label>
+            <label class="field twin-only">Steuerbord am Abend<input id="log-eng-end2" type="text" inputmode="decimal" placeholder="z. B. 1157" /></label>
+          </div>
           <p id="log-eng-hint" class="hint"></p>
           <h3 class="sub-head">Diesel und Wasser am Abend</h3>
           <div class="lang-row">
@@ -243,8 +249,12 @@
           <p class="hint">Eine Seite pro Tag mit Route, Wetter, Motor, Tanks, Batterie und deinem Tagestext, vorne die Summen. Geht ohne KI.</p>
           <h3 class="sub-head">Motorstunden der Yacht</h3>
           <div class="lang-row">
-            <label class="field">bei Übernahme<input id="lb-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
-            <label class="field">bei Rückgabe<input id="lb-returned" type="text" inputmode="decimal" placeholder="optional" /></label>
+            <label class="field"><span data-l1="bei Übernahme" data-l2="Backbord bei Übernahme">bei Übernahme</span><input id="lb-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
+            <label class="field"><span data-l1="bei Rückgabe" data-l2="Backbord bei Rückgabe">bei Rückgabe</span><input id="lb-returned" type="text" inputmode="decimal" placeholder="optional" /></label>
+          </div>
+          <div class="lang-row" id="lb-twin" hidden>
+            <label class="field">Steuerbord bei Übernahme<input id="lb-handover2" type="text" inputmode="decimal" placeholder="z. B. 1150" /></label>
+            <label class="field">Steuerbord bei Rückgabe<input id="lb-returned2" type="text" inputmode="decimal" placeholder="optional" /></label>
           </div>
           <p id="lb-engine-hint" class="hint"></p>
           <label class="field">Sprache
