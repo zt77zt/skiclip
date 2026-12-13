@@ -18,7 +18,7 @@ import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, typ
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { MilesPanel } from './ui/milesPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
-import { MAP_PHOTOS_KEY, mapPhotosOn, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
+import { manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
@@ -58,6 +58,8 @@ interface Item {
   meta?: PhotoMeta | null;
   /** Aus der Galerie geteilt: Schlüssel im Eingangskorb (bleibt bis Entfernen oder „Neuer Tag“) */
   shareKey?: string;
+  /** Nur Fotos: von Hand gesetzte Uhrzeit „HH:MM“ für die Karte (statt der Aufnahmezeit) */
+  mapTime?: string;
   /** Nur Clips: von Hand gekürzt (Sekunden ab Clipbeginn); ohne Angabe läuft der Clip voll */
   trim?: ClipTrim;
   trimOpen?: boolean;
@@ -146,7 +148,7 @@ function clipLabel(it: Item): string {
 function photoPlaceOf(it: Item): PhotoPlace | null {
   const route = routePanel.getRoute();
   if (it.kind !== 'photo' || !route || !mapPhotosOn()) return null;
-  return placePhoto(route, it.meta);
+  return placePhoto(route, it.mapTime ? manualMeta(route, it.mapTime) : it.meta);
 }
 function mapPhotoCount(): number {
   return items.filter((it) => photoPlaceOf(it)).length;
@@ -502,13 +504,50 @@ function renderList(): void {
       name.textContent = it.state === 'error' ? (it.error ?? 'Fehler') : it.file.name;
       if (it.state === 'error') name.classList.add('error');
       const route = routePanel.getRoute();
-      if (it.kind === 'photo' && route && mapPhotosOn() && !photoPlaceOf(it)) {
-        const why = photoPlaceReason(route, it.meta, it.file);
-        if (why) {
-          const w = document.createElement('div');
-          w.className = 'why';
-          w.textContent = why;
-          li.append(w);
+      if (it.kind === 'photo' && route && mapPhotosOn()) {
+        // Uhrzeit für die Karte: aus dem Foto oder von Hand (überschreibt die Aufnahmezeit)
+        if (route.tSec?.length && it.meta !== undefined) {
+          const row = document.createElement('label');
+          row.className = 'map-time';
+          const span = document.createElement('span');
+          span.textContent = it.mapTime ? '🕒 Auf der Karte um (von Hand)' : '🕒 Auf der Karte um';
+          const inp = document.createElement('input');
+          inp.type = 'time';
+          // Aufnahmezeit nur vorbelegen, wenn sie zur GPX passt (sonst leer, damit jede Eingabe zählt)
+          const exifFits = !!placePhoto(route, it.meta);
+          inp.value = it.mapTime ?? (exifFits ? metaHm(it.meta) : '');
+          inp.disabled = busy;
+          inp.onchange = () => {
+            const v = inp.value;
+            it.mapTime = v && !(exifFits && v === metaHm(it.meta)) ? v : undefined;
+            renderList();
+          };
+          row.append(span, inp);
+          if (it.mapTime && exifFits) {
+            const back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'icon-btn small-icon';
+            back.setAttribute('aria-label', 'Aufnahmezeit nehmen');
+            back.textContent = '↺';
+            back.onclick = (e) => {
+              e.preventDefault();
+              it.mapTime = undefined;
+              renderList();
+            };
+            row.append(back);
+          }
+          li.append(row);
+        }
+        if (!photoPlaceOf(it)) {
+          const why = it.mapTime
+            ? photoPlaceReason(route, manualMeta(route, it.mapTime), it.file, true)
+            : photoPlaceReason(route, it.meta, it.file) + (route.tSec?.length ? ' Du kannst oben die Uhrzeit selbst eintragen.' : '');
+          if (why) {
+            const w = document.createElement('div');
+            w.className = 'why';
+            w.textContent = why;
+            li.append(w);
+          }
         }
       }
       const [up, down, del] = li.querySelectorAll<HTMLButtonElement>('button');

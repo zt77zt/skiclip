@@ -174,3 +174,7 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .trim-row { display: grid; grid-template-columns: 7.5em 1fr; align-items: center; gap: 8px; font-size: 0.95rem; }
 .trim-row input[type=range] { width: 100%; height: 36px; accent-color: #ffb547; }
 .photo-item .why { grid-column: 1 / -1; color: #ffcf7a; font-size: 0.85rem; line-height: 1.3; padding: 0 4px; }
+.map-time { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; font-size: 0.9rem; padding: 0 4px; }
+.map-time span { flex: 1; }
+.map-time input[type=time] { min-height: 44px; border-radius: 10px; border: 1px solid #2c5378; background: #12304d; color: var(--fg); font: inherit; padding: 0 8px; color-scheme: dark; }
+.map-time .small-icon { min-width: 44px; min-height: 44px; }

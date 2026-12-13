@@ -56,7 +56,7 @@ export function routeExtraSec(placed: number): number {
 }
 
 /** Kurzer Grund, warum ein Foto nicht auf der Karte liegt (für die Fotoliste). */
-export function photoPlaceReason(route: RouteData, meta: PhotoMeta | null | undefined, file: File): string {
+export function photoPlaceReason(route: RouteData, meta: PhotoMeta | null | undefined, file: File, manual = false): string {
   if (meta === undefined) return '';
   const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
   const hasGps = !!meta && meta.lat !== null && meta.lon !== null;
@@ -73,5 +73,21 @@ export function photoPlaceReason(route: RouteData, meta: PhotoMeta | null | unde
   const hm = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
   const day = (ms: number) => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
   const shot = day(meta.timeMs) !== day(route.startMs) ? `${day(meta.timeMs)} ${hm(meta.timeMs)}` : hm(meta.timeMs);
-  return `Nicht auf der Karte: aufgenommen ${shot} Uhr, GPX läuft ${day(route.startMs)} ${hm(route.startMs)} bis ${hm(end)} Uhr.`;
+  return `Nicht auf der Karte: ${manual ? 'eingestellt' : 'aufgenommen'} ${shot} Uhr, GPX läuft ${day(route.startMs)} ${hm(route.startMs)} bis ${hm(end)} Uhr.`;
+}
+
+/** Von Hand gesetzte Uhrzeit „HH:MM“ am Tag der GPX (Zeitzone des Handys) als Foto-Zeit. */
+export function manualMeta(route: RouteData, hhmm: string): PhotoMeta | null {
+  const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
+  if (!m || route.startMs === undefined) return null;
+  const d = new Date(route.startMs);
+  const t = new Date(d.getFullYear(), d.getMonth(), d.getDate(), Number(m[1]), Number(m[2])).getTime();
+  return { timeMs: t, timeHasZone: false, lat: null, lon: null };
+}
+
+/** Aufnahmezeit als „HH:MM“ in der Zeitzone des Handys, oder '' */
+export function metaHm(meta: PhotoMeta | null | undefined): string {
+  if (!meta || meta.timeMs === null) return '';
+  const d = new Date(meta.timeMs);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
