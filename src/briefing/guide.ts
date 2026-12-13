@@ -4,6 +4,8 @@ import type { Lang } from '../i18n';
 export interface GuideItem {
   t: string;
   h?: string;
+  /** hervorgehoben (farbig hinterlegt, Hinweis „Wichtig ab dem ersten Tag“) */
+  important?: boolean;
 }
 
 export interface GuideSection {

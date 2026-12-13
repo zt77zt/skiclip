@@ -34,9 +34,9 @@ export interface CrewGuideData {
 }
 
 const T = {
-  de: { head: 'Crew-Briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'Infos zum Törn', extraPack: 'Außerdem einpacken', extraRules: 'Außerdem', rules: 'Bordregeln', page: 'Seite', foot: 'Erstellt mit Törnclip' },
-  pl: { head: 'Odprawa załogi', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', info: 'Informacje o rejsie', extraPack: 'Zabierz także', extraRules: 'Ponadto', rules: 'Zasady na pokładzie', page: 'Strona', foot: 'Utworzono w Törnclip' },
-  en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', foot: 'Made with Törnclip' },
+  de: { head: 'Crew-Briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'Infos zum Törn', extraPack: 'Außerdem einpacken', extraRules: 'Außerdem', rules: 'Bordregeln', page: 'Seite', important: 'Wichtig ab dem ersten Tag', foot: 'Erstellt mit Törnclip' },
+  pl: { head: 'Odprawa załogi', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', info: 'Informacje o rejsie', extraPack: 'Zabierz także', extraRules: 'Ponadto', rules: 'Zasady na pokładzie', page: 'Strona', important: 'Ważne od pierwszego dnia', foot: 'Utworzono w Törnclip' },
+  en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', important: 'Important from day one', foot: 'Made with Törnclip' },
 };
 
 const BOTTOM = PH - 145;
@@ -103,12 +103,27 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
 
   type Mark = 'check' | 'dot' | 'cross' | number;
   /** Ein Eintrag mit Kästchen, Punkt oder Kreuz; Hinweis grau darunter */
-  const item = (mark: Mark, main: string, hint?: string) => {
+  const item = (mark: Mark, main: string, hint?: string, important = false) => {
     const ind = 56;
-    const w = colW() - ind;
+    const pad = important ? 16 : 0;
+    const w = colW() - ind - pad;
     const ml = lines(main, 29, 600, w);
-    const hl = hint ? lines(hint, 24, 400, w) : [];
-    need(ml.length * 39 + hl.length * 32 + 10);
+    const hl = hint ? lines(hint, 24, important ? 500 : 400, w) : [];
+    const tagH = important ? 38 : 0;
+    const h = ml.length * 39 + hl.length * 30 + tagH;
+    need(h + 10 + pad * 2);
+    if (important) {
+      // farbig hinterlegt mit Hinweis „Wichtig ab dem ersten Tag“
+      y += pad;
+      ctx.fillStyle = '#fbf3e0';
+      ctx.fillRect(X() - 6, y - pad, colW() + 6, h + pad * 2);
+      ctx.fillStyle = RED;
+      ctx.fillRect(X() - 6, y - pad, 8, h + pad * 2);
+      ctx.fillStyle = RED;
+      ctx.font = f(800, 22);
+      ctx.fillText(t.important.toUpperCase(), X() + ind, y);
+      y += tagH;
+    }
     const x0 = X();
     if (typeof mark === 'number') {
       ctx.fillStyle = GOLD;
@@ -145,13 +160,13 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
       ctx.fillText(l, x0 + ind, y);
       y += 39;
     }
-    ctx.fillStyle = GREY;
-    ctx.font = f(400, 24);
+    ctx.fillStyle = important ? NAVY : GREY;
+    ctx.font = f(important ? 500 : 400, 24);
     for (const l of hl) {
       ctx.fillText(l, x0 + ind, y);
       y += 30;
     }
-    y += 6;
+    y += 6 + pad * 2;
   };
 
   // ---- Kopf ----
@@ -235,7 +250,7 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
       heading(s.heading, 34);
       if (s.intro) para(s.intro, 24, GREY, 400, 10, 0, true);
       const mark: Mark = s.kind === 'check' ? 'check' : s.kind === 'avoid' ? 'cross' : 'dot';
-      s.items.forEach((it, n) => item(s.kind === 'numbered' ? n + 1 : mark, it.t, it.h));
+      s.items.forEach((it, n) => item(s.kind === 'numbered' ? n + 1 : mark, it.t, it.h, it.important));
       for (const a of s.after ?? []) {
         y += 4;
         para(a.label ? `${a.label}: ${a.text}` : a.text, 24, NAVY, 400, 8);

@@ -22,6 +22,10 @@ export const RULES: GuideSet = {
           { t: 'Niemals über die Reling pinkeln.', h: 'Das ist eine der häufigsten Ursachen für Mann-über-Bord.' },
           { t: 'Mann über Bord:', h: 'laut rufen, mit dem Arm zeigen, die Person nie aus den Augen lassen, Rettungsring werfen.' },
           { t: 'Hände und Füße nie zwischen Boot und Steg oder Nachbarboot.', h: 'Abgehalten wird mit Fendern, nicht mit dem Körper.' },
+          {
+            t: 'Über die Gangway nur einzeln, mit einer Hand an Geländer oder Leine.',
+            h: 'Vorher prüfen, ob sie fest auf der Pier aufliegt und gesichert ist. Taschen lässt man sich anreichen. Nachts, bei Nässe und nach Alkohol besonders vorsichtig. Liegt sie schief oder bewegt sich das Boot stark, den Skipper rufen.',
+          },
           { t: 'Finger weg von Winschen und belasteten Leinen.', h: 'Leinen nie um die Hand wickeln.' },
           { t: 'Baden nur mit Ansage:', h: 'Motor aus, Badeleiter unten, eine Person bleibt an Bord, eine Leine mit Fender hängt achtern im Wasser.' },
           { t: 'Alkohol erst, wenn das Boot fest ist.', h: 'Wer steuert, Wache hat oder das Dinghy fährt, bleibt nüchtern.' },
@@ -47,6 +51,7 @@ export const RULES: GuideSet = {
           { t: 'Strom sparen:', h: 'Licht aus, wenn niemand im Raum ist; Kühlschrank nur kurz öffnen; Geräte bevorzugt im Hafen laden.' },
           { t: 'Gas:', h: 'Nach dem Kochen sofort das Gasventil schließen.' },
           {
+            important: true,
             t: 'Toilette:',
             h: 'Nur Körperausscheidungen, kein Papier, keine Hygieneartikel. Lieber ein paar Mal mehr pumpen. Wie der Fäkalientank bedient wird, zeigt der Skipper.',
           },
@@ -101,6 +106,10 @@ export const RULES: GuideSet = {
           { t: 'Nigdy nie sikamy za burtę.', h: 'To jedna z najczęstszych przyczyn wypadnięcia za burtę.' },
           { t: 'Człowiek za burtą:', h: 'zaalarmować załogę okrzykiem „Człowiek za burtą!”, wskazywać rozbitka ręką, nie tracić go z oczu, rzucić koło ratunkowe.' },
           { t: 'Nigdy nie wkładamy rąk ani nóg między jacht a keję lub sąsiedni jacht.', h: 'Odbijamy odbijaczami, nie ciałem.' },
+          {
+            t: 'Po trapie przechodzimy pojedynczo, trzymając się poręczy lub liny.',
+            h: 'Najpierw sprawdź, czy trap stabilnie leży na nabrzeżu i jest zamocowany. Bagaże podajemy z rąk do rąk. W nocy, na mokro i po alkoholu szczególnie ostrożnie. Jeśli trap leży krzywo albo jacht mocno pracuje, zawołaj skippera.',
+          },
           { t: 'Ręce precz od kabestanów i obciążonych lin.', h: 'Nigdy nie owijamy liny wokół dłoni.' },
           { t: 'Kąpiel tylko po uzgodnieniu:', h: 'silnik wyłączony, drabinka opuszczona, jedna osoba zostaje na pokładzie, za rufą w wodzie wisi lina z odbijaczem.' },
           { t: 'Alkohol dopiero, gdy jacht stoi bezpiecznie zacumowany.', h: 'Kto steruje, ma wachtę lub prowadzi ponton, pozostaje trzeźwy.' },
@@ -126,8 +135,9 @@ export const RULES: GuideSet = {
           { t: 'Oszczędzamy prąd:', h: 'gasimy światło, gdy nikogo nie ma w pomieszczeniu; lodówkę otwieramy tylko na chwilę; urządzenia ładujemy najlepiej w porcie.' },
           { t: 'Gaz:', h: 'Po gotowaniu od razu zakręcamy zawór gazu.' },
           {
+            important: true,
             t: 'Toaleta:',
-            h: 'Tylko to, co z człowieka, żadnego papieru ani środków higienicznych. Lepiej pompować kilka razy więcej. Jak obsługiwać zbiornik na fekalia, pokaże skipper.',
+            h: 'Do muszli trafia wyłącznie to, co wcześniej zjedliśmy lub wypiliśmy. Papier toaletowy, chusteczki i środki higieniczne wyrzucamy do kosza, nigdy do muszli. Lepiej pompować kilka razy więcej. Jak obsługiwać zbiornik na fekalia, pokaże skipper.',
           },
         ],
       },
@@ -180,6 +190,10 @@ export const RULES: GuideSet = {
           { t: 'Never pee over the rail.', h: 'It is one of the most common causes of man overboard.' },
           { t: 'Man overboard:', h: 'shout loudly, point with your arm, never lose sight of the person, throw the lifebuoy.' },
           { t: 'Never put hands or feet between the boat and the pontoon or the next boat.', h: 'Fend off with fenders, not with your body.' },
+          {
+            t: 'Cross the gangway one at a time, one hand on the rail or line.',
+            h: 'First check that it rests firmly on the quay and is secured. Have bags handed across. Take extra care at night, when wet and after drinking. If it sits crooked or the boat is moving a lot, call the skipper.',
+          },
           { t: 'Keep your fingers away from winches and loaded lines.', h: 'Never wrap a line around your hand.' },
           { t: 'Swimming only when announced:', h: 'engine off, swim ladder down, one person stays on board, a line with a fender trails astern in the water.' },
           { t: 'No alcohol until the boat is secured.', h: 'Whoever steers, is on watch or drives the dinghy stays sober.' },
@@ -205,8 +219,9 @@ export const RULES: GuideSet = {
           { t: 'Save power:', h: 'lights off when nobody is in the room; open the fridge only briefly; charge devices in port when possible.' },
           { t: 'Gas:', h: 'Close the gas valve right after cooking.' },
           {
+            important: true,
             t: 'Toilet:',
-            h: 'Only what comes out of your body: no paper, no hygiene products. Better to pump a few extra times. The skipper will show how the holding tank works.',
+            h: 'Nothing goes in the toilet unless you have eaten or drunk it first: no paper, no hygiene products. Better to pump a few extra times. The skipper will show how the holding tank works.',
           },
         ],
       },
