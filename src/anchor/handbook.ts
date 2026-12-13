@@ -82,7 +82,7 @@ export async function makeHandbook(d: HandbookData): Promise<File> {
     };
     add('Restaurant', a.resto);
     add('Notizen', a.notes);
-    if (visits.length) add('Besuche', visits.map((v) => `${fmtDate(v.date)}${v.toernName ? ` (${v.toernName})` : ''}`).join(', '));
+    if (visits.length) add('Besuche', visits.map((v) => `${fmtDate(v.date)}${v.toernName ? ` (${v.toernName}${v.start ? ', Start' : ''})` : ''}`).join(', '));
     const h = Math.max(roseS, photoH, 56 + lines.length * 38) + 40;
     if (y + h > bottom) {
       [c, ctx] = page();

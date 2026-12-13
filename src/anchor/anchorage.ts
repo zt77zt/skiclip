@@ -61,6 +61,8 @@ export interface Visit {
   /** Tag im Törn (1 = erster gespeicherter Tag) */
   dayNo: number;
   dayId: string;
+  /** Start des Törns (erster Tag, Ablegen) statt Übernachtung */
+  start?: boolean;
 }
 
 /** Abstand in Metern (Haversine) */
@@ -81,6 +83,21 @@ export function dayEnd(d: Pick<DayFilm, 'route'>): { lat: number; lon: number } 
   if (!p || p.length === 0) return null;
   const [lon, lat] = p[p.length - 1];
   return { lat, lon };
+}
+
+/** Ablegeplatz eines Tages: erster Punkt der GPX-Route */
+export function dayStart(d: Pick<DayFilm, 'route'>): { lat: number; lon: number } | null {
+  const p = d.route?.points;
+  if (!p || p.length === 0) return null;
+  const [lon, lat] = p[0];
+  return { lat, lon };
+}
+
+/** Erster Tag je Törn (Datum) */
+function firstDates(days: DayFilm[]): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const d of days) if (!m.has(d.toernId) || d.date < m.get(d.toernId)!) m.set(d.toernId, d.date);
+  return m;
 }
 
 export function nearest<T extends { lat: number; lon: number }>(list: T[], lat: number, lon: number, maxM = SAME_PLACE_M): T | null {
@@ -131,15 +148,25 @@ export function placeName(d: { bay?: string; dest?: string }): string {
 }
 
 /**
- * Neue Plätze aus gespeicherten Tagen. Nachtfahrten (Liegeplatz „unterwegs“) und Tage ohne GPX zählen nicht.
- * Gibt die neu angelegten Plätze zurück (noch ohne Foto); vorhandene bleiben unverändert.
+ * Neue Plätze aus gespeicherten Tagen: Ende jeder Route (Übernachtung) und Anfang jeder Route
+ * (so kommt auch die Start-Marina des ersten Tages hinein). Nachtfahrten (Liegeplatz „unterwegs“)
+ * und Tage ohne GPX zählen beim Ende nicht. Gibt die neu angelegten Plätze zurück; dayOf nennt den
+ * Tag, dessen Foto (letzte Aufnahme = Ankunft) zum Platz passt, nur für Übernachtungen.
  */
 export function placesFromDays(days: DayFilm[], existing: Anchorage[]): { created: Anchorage[]; dayOf: Map<string, DayFilm> } {
   const all = [...existing];
   const created: Anchorage[] = [];
   const dayOf = new Map<string, DayFilm>();
+  const first = firstDates(days);
   const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
   for (const d of sorted) {
+    const st = dayStart(d);
+    if (st && !nearest(all, st.lat, st.lon)) {
+      // am ersten Tag des Törns ist der Start meist die Charter-Marina
+      const a = newAnchorage({ ...st, name: d.start.trim(), kind: first.get(d.toernId) === d.date ? 'marina' : '' });
+      all.push(a);
+      created.push(a);
+    }
     if (d.log?.berth === 'underway') continue;
     const end = dayEnd(d);
     if (!end) continue;
@@ -161,7 +188,15 @@ export function visitsOf(places: Anchorage[], days: DayFilm[], toerns: Toern[]):
   for (const [tid, dates] of byToern) [...new Set(dates)].sort().forEach((dt, i) => dayNo.set(`${tid}|${dt}`, i + 1));
   const out = new Map<string, Visit[]>();
   const live = places.filter((p) => !p.removed);
+  const first = firstDates(days);
   for (const d of days) {
+    // Start des Törns als eigener Besuch (die Nacht davor liegt nicht in der App)
+    const st = first.get(d.toernId) === d.date ? dayStart(d) : null;
+    const sa = st ? nearest(live, st.lat, st.lon) : null;
+    if (sa) {
+      const v: Visit = { date: d.date, toernId: d.toernId, toernName: names.get(d.toernId) ?? '', dayNo: 1, dayId: d.id, start: true };
+      out.set(sa.id, [...(out.get(sa.id) ?? []), v]);
+    }
     if (d.log?.berth === 'underway') continue;
     const end = dayEnd(d);
     if (!end) continue;

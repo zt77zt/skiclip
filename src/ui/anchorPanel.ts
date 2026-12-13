@@ -279,7 +279,7 @@ export class AnchorPanel {
       <div class="anc-sec">
         ${sec('🍝 Restaurant', a.resto)}
         ${sec('📝 Notizen', a.notes)}
-        ${visits.length ? `<h3>⛵ Besuche</h3><ul class="anc-visits">${visits.map((v) => `<li>${fmtDate(v.date)}${v.toernName ? ` · ${esc(v.toernName)}${v.dayNo ? `, Tag ${v.dayNo}` : ''}` : ''}</li>`).join('')}</ul>` : ''}
+        ${visits.length ? `<h3>⛵ Besuche</h3><ul class="anc-visits">${visits.map((v) => `<li>${fmtDate(v.date)}${v.toernName ? ` · ${esc(v.toernName)}${v.start ? ', Start' : v.dayNo ? `, Tag ${v.dayNo}` : ''}` : ''}</li>`).join('')}</ul>` : ''}
         <p class="hint">Position: ${posText(a.lat, a.lon)}</p>
       </div>
       <div class="anc-btns">
