@@ -17,6 +17,7 @@ import { RoutePanel } from './ui/routePanel';
 import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, type MapPhoto, type MapStyle } from './render/routeCard';
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { MilesPanel } from './ui/milesPanel';
+import { BriefPanel } from './ui/briefPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
 import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
@@ -1041,6 +1042,19 @@ const galleyPanel = new GalleyPanel({
   defaultLang: () => currentLangs().primary,
   firstDate: () => toernPanel.days().map((d) => d.date).sort()[0] ?? null,
 });
+const briefPanel = new BriefPanel({
+  toern: () => toernPanel.currentToern(),
+  defaultLang: () => currentLangs().primary,
+  extras: () => {
+    const t = toernPanel.currentToern();
+    return {
+      skipperFull: skipper.fullName.trim() || skipper.name.trim() || 'Skipper',
+      crew: (t?.crew ?? []).filter((m) => m.name.trim()),
+      yacht: t?.yacht ?? null,
+    };
+  },
+  ownLists: () => ({ packing: listLines(skipper.packList), rules: listLines(skipper.boardRules) }),
+});
 const crewToggle = $<HTMLInputElement>('crew-toggle');
 crewToggle.checked = localStorage.getItem('toernclip.crewCredits') !== '0';
 crewToggle.addEventListener('change', () => localStorage.setItem('toernclip.crewCredits', crewToggle.checked ? '1' : '0'));
@@ -1050,6 +1064,7 @@ toernPanel.onCurrent = (t) => {
   certPanel.set(t, toernPanel.days(), currentLangs().primary);
   certPanel.setCrew(crewPanel.members());
   galleyPanel.refresh();
+  briefPanel.refresh();
   aiPanel?.refresh();
   aiToernPanel?.refresh();
 };

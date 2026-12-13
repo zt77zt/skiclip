@@ -1,0 +1,249 @@
+/**
+ * Crew-Briefing als PDF, auch ganz ohne KI: Kopf mit Törn, Yacht, Skipper und Crew,
+ * die Infos des Skippers, die feste Packliste (DE/PL/EN) zum Abhaken und die Bordregeln.
+ * Mit KI kommen Begrüßung, Abschnitte zu Treffpunkt/Ablauf/Bordkasse und ein Schlusssatz dazu.
+ */
+import type { Briefing } from '../ai/toernTexts';
+import type { Guide } from '../briefing/guide';
+import type { Lang } from '../i18n';
+import { functionName, type CrewFunction, type Yacht } from './certificate';
+import { f, GOLD, GREY, LINE, M, NAVY, page, PH, PW, wrap } from './logbook';
+import { canvasesToPdf } from './pdf';
+
+export interface CrewGuideData {
+  lang: Lang;
+  toernName: string;
+  yacht: Yacht | null;
+  skipper: string;
+  crew: { name: string; fn: CrewFunction }[];
+  /** Infos des Skippers zum Törn (Treffpunkt, Anreise, Kosten), unverändert */
+  info: string;
+  packing: Guide | null;
+  rules: Guide | null;
+  /** eigene Zusatzeinträge aus den Skipper-Einstellungen, unverändert */
+  extraPacking: string[];
+  extraRules: string[];
+  /** optional: Texte der KI */
+  ai?: Briefing | null;
+  fileBase: string;
+}
+
+const T = {
+  de: { head: 'Crew-Briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'Infos zum Törn', extraPack: 'Außerdem einpacken', extraRules: 'Außerdem', rules: 'Bordregeln', page: 'Seite', foot: 'Erstellt mit Törnclip.' },
+  pl: { head: 'Odprawa załogi', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', info: 'Informacje o rejsie', extraPack: 'Zabierz także', extraRules: 'Ponadto', rules: 'Zasady na pokładzie', page: 'Strona', foot: 'Utworzono w Törnclip.' },
+  en: { head: 'Crew briefing', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', info: 'About the trip', extraPack: 'Also pack', extraRules: 'Also', rules: 'Rules on board', page: 'Page', foot: 'Made with Törnclip.' },
+};
+
+const BOTTOM = PH - 170;
+const RED = '#b3261e';
+
+export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
+  const t = T[d.lang];
+  const pages: HTMLCanvasElement[] = [];
+  let [c, ctx] = page();
+  pages.push(c);
+  let y = M;
+  const W = PW - 2 * M;
+  // Spaltensatz: Kopf und Infos über die ganze Breite, Listen in zwei Spalten (spart Papier)
+  const GAP = 56;
+  let cols = 1;
+  let col = 0;
+  let colTop = M;
+  let col0End = 0;
+  const colW = () => (cols === 1 ? W : (W - GAP) / 2);
+  const X = () => M + col * (colW() + GAP);
+
+  const newPage = () => {
+    [c, ctx] = page();
+    pages.push(c);
+    y = M;
+    col = 0;
+    colTop = M;
+    col0End = 0;
+  };
+  const need = (h: number) => {
+    if (y + h <= BOTTOM) return;
+    if (cols === 2 && col === 0) {
+      col0End = y;
+      col = 1;
+      y = colTop;
+    } else newPage();
+  };
+  const startColumns = () => {
+    cols = 2;
+    col = 0;
+    colTop = y;
+  };
+  const lines = (text: string, size: number, weight: number, w: number, italic = false) => {
+    ctx.font = f(weight, size, italic);
+    return wrap(ctx, text, w);
+  };
+  const para = (text: string, size: number, color: string, weight = 400, gap = 14, indent = 0, italic = false) => {
+    for (const line of lines(text, size, weight, colW() - indent, italic)) {
+      need(size * 1.35);
+      ctx.font = f(weight, size, italic);
+      ctx.fillStyle = color;
+      ctx.fillText(line, X() + indent, y);
+      y += size * 1.35;
+    }
+    y += gap;
+  };
+  const heading = (text: string, size: number) => {
+    // Überschrift nie allein unten in der Spalte
+    need(size * 1.4 + 110);
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(X(), y + 6, 9, size);
+    para(text, size, NAVY, 800, 8, 26);
+  };
+
+  type Mark = 'check' | 'dot' | 'cross';
+  /** Ein Eintrag mit Kästchen, Punkt oder Kreuz; Hinweis grau darunter */
+  const item = (mark: Mark, main: string, hint?: string) => {
+    const ind = 56;
+    const w = colW() - ind;
+    const ml = lines(main, 29, 600, w);
+    const hl = hint ? lines(hint, 24, 400, w) : [];
+    need(ml.length * 39 + hl.length * 32 + 10);
+    const x0 = X();
+    if (mark === 'check') {
+      ctx.strokeStyle = NAVY;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0 + 8, y + 3, 28, 28);
+    } else if (mark === 'dot') {
+      ctx.fillStyle = GOLD;
+      ctx.beginPath();
+      ctx.arc(x0 + 22, y + 18, 7, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = RED;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(x0 + 10, y + 5);
+      ctx.lineTo(x0 + 34, y + 29);
+      ctx.moveTo(x0 + 34, y + 5);
+      ctx.lineTo(x0 + 10, y + 29);
+      ctx.stroke();
+    }
+    ctx.fillStyle = NAVY;
+    ctx.font = f(600, 29);
+    for (const l of ml) {
+      ctx.fillText(l, x0 + ind, y);
+      y += 39;
+    }
+    ctx.fillStyle = GREY;
+    ctx.font = f(400, 24);
+    for (const l of hl) {
+      ctx.fillText(l, x0 + ind, y);
+      y += 32;
+    }
+    y += 10;
+  };
+
+  // ---- Kopf ----
+  ctx.fillStyle = GOLD;
+  ctx.font = f(700, 34);
+  ctx.fillText(t.head.toUpperCase(), M, y);
+  y += 60;
+  para(d.ai?.title || d.toernName, 72, NAVY, 800, 10);
+  if (d.ai?.title && d.ai.title !== d.toernName) para(d.toernName, 36, GREY, 500, 18);
+  const yacht = [d.yacht?.name, d.yacht?.type, d.yacht?.length].filter(Boolean).join(' · ');
+  if (yacht) para(`${t.yacht}: ${yacht}`, 34, NAVY, 400, 4);
+  para(`${t.skipper}: ${d.skipper}`, 34, NAVY, 400, 4);
+  if (d.crew.length) para(`${t.crew}: ${d.crew.map((m) => `${m.name} (${functionName(d.lang, m.fn)})`).join(', ')}`, 34, NAVY, 400, 4);
+  y += 20;
+  const rule = () => {
+    ctx.strokeStyle = LINE;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(M, y);
+    ctx.lineTo(PW - M, y);
+    ctx.stroke();
+    y += 40;
+  };
+  rule();
+
+  // ---- KI-Teil oder die Infos des Skippers (ganze Breite) ----
+  if (d.ai) {
+    para(d.ai.intro, 34, NAVY, 400, 26);
+    for (const s of d.ai.sections) {
+      heading(s.heading, 40);
+      for (const b of s.bullets) item('dot', b);
+      y += 16;
+    }
+  } else if (d.info.trim()) {
+    heading(t.info, 40);
+    for (const p of d.info.split(/\n+/).map((x) => x.trim()).filter(Boolean)) para(p, 32, NAVY, 400, 10);
+    y += 16;
+  }
+
+  // ---- Bordregeln und Packliste in zwei Spalten ----
+  const guideBlock = (g: Guide, extra: string[], extraHead: string, checks: boolean) => {
+    cols = 1;
+    if (y > M) {
+      need(400);
+      if (y > M) rule();
+    }
+    para(g.title, 48, NAVY, 800, 10);
+    if (g.intro) para(g.intro, 28, GREY, 400, 22, 0, true);
+    startColumns();
+    for (const s of g.sections) {
+      heading(s.heading, 34);
+      if (s.intro) para(s.intro, 24, GREY, 400, 10, 0, true);
+      const mark: Mark = s.kind === 'check' ? 'check' : s.kind === 'avoid' ? 'cross' : 'dot';
+      for (const it of s.items) item(mark, it.t, it.h);
+      for (const a of s.after ?? []) {
+        y += 4;
+        para(a.label ? `${a.label}: ${a.text}` : a.text, 24, NAVY, 400, 8);
+      }
+      y += 20;
+    }
+    if (extra.length) {
+      heading(extraHead, 34);
+      for (const e of extra) item(checks ? 'check' : 'dot', e);
+      y += 20;
+    }
+    // weiter unter der längeren Spalte
+    if (col === 1) y = Math.max(y, col0End);
+    cols = 1;
+    col = 0;
+  };
+
+  if (d.rules) guideBlock(d.rules, d.extraRules, t.extraRules, false);
+  else if (d.extraRules.length) {
+    heading(t.rules, 40);
+    for (const r of d.extraRules) item('dot', r);
+    y += 20;
+  }
+
+  if (d.packing) guideBlock(d.packing, d.extraPacking, t.extraPack, true);
+  else if (d.extraPacking.length) {
+    heading(t.extraPack, 40);
+    for (const p of d.extraPacking) item('check', p);
+  }
+
+  if (d.ai?.closing) {
+    y += 10;
+    para(d.ai.closing, 34, NAVY, 600, 10);
+  }
+
+  // ---- Fußzeilen ----
+  pages.forEach((p, n) => {
+    const x = p.getContext('2d')!;
+    x.strokeStyle = LINE;
+    x.lineWidth = 2;
+    x.beginPath();
+    x.moveTo(M, PH - 120);
+    x.lineTo(PW - M, PH - 120);
+    x.stroke();
+    x.font = f(400, 26);
+    x.fillStyle = GREY;
+    x.textAlign = 'left';
+    x.fillText(`${d.toernName} · ${t.foot}`, M, PH - 100, PW - 2 * M - 220);
+    x.textAlign = 'right';
+    x.fillText(`${t.page} ${n + 1}/${pages.length}`, PW - M, PH - 100);
+    x.textAlign = 'left';
+  });
+
+  const blob = await canvasesToPdf(pages, `${t.head} – ${d.toernName}`, 0.88);
+  return new File([blob], `${d.fileBase}.pdf`, { type: 'application/pdf' });
+}

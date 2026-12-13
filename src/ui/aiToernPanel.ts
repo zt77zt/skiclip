@@ -45,7 +45,6 @@ export class AiToernPanel {
   private htmlName = '';
   private langTouched = false;
   private readonly pdfRow = $<HTMLElement>('ait-pdf');
-  private readonly plan = $<HTMLTextAreaElement>('ait-plan');
   private readonly planBtns = ['ait-invite', 'ait-briefing'].map((id) => $<HTMLButtonElement>(id));
   private readonly year = $<HTMLSelectElement>('ait-year');
   private readonly yearBtn = $<HTMLButtonElement>('ait-year-btn');
@@ -65,10 +64,6 @@ export class AiToernPanel {
     const [invite, brief] = this.planBtns;
     invite.onclick = () => void this.run('📨 Einladung wird geschrieben …', () => this.invite());
     brief.onclick = () => void this.run('🧭 Briefing wird geschrieben … (dauert meist 15 bis 30 Sekunden)', () => this.briefing());
-    this.plan.oninput = () => {
-      const t = this.host.toern();
-      if (t) localStorage.setItem(`toernclip.ai.plan.${t.id}`, this.plan.value);
-    };
     this.yearBtn.onclick = () => void this.run('📅 Jahresrückblick wird geschrieben … (dauert meist 20 bis 40 Sekunden)', () => this.yearPost());
     this.box.addEventListener('toggle', () => void this.loadYears());
     this.copyBtn.onclick = () => void this.copy();
@@ -91,7 +86,6 @@ export class AiToernPanel {
       this.actions.hidden = true;
       this.htmlBtn.hidden = true;
       this.titleList.replaceChildren();
-      this.plan.value = t ? (localStorage.getItem(`toernclip.ai.plan.${t.id}`) ?? '') : '';
       void this.loadYears();
     }
     this.box.hidden = !aiAvailable() || !t;
@@ -252,8 +246,9 @@ export class AiToernPanel {
   }
 
   private planText(): string {
-    const p = this.plan.value.trim();
-    if (!p) throw new AiError('Schreib zuerst ein paar Infos in das Feld „Infos für Einladung und Briefing“: Termin, Revier, Treffpunkt.');
+    const t = this.host.toern();
+    const p = (t ? (localStorage.getItem(`toernclip.ai.plan.${t.id}`) ?? '') : '').trim();
+    if (!p) throw new AiError('Schreib zuerst ein paar Infos in das Feld „Infos zum Törn“ unter 🧭 Crew-Briefing: Termin, Revier, Treffpunkt.');
     return p;
   }
 
@@ -269,32 +264,31 @@ export class AiToernPanel {
     const m = await lib();
     const c = this.ctx();
     const own = this.host.briefingLists();
-    const { briefing, extras, costUsd } = await m.briefing(c, plan, this.l, this.tone, own);
+    // Packliste und Bordregeln sind fest (DE/PL/EN), die KI schreibt nur Begrüßung und Abschnitte
+    const { briefing, costUsd } = await m.briefing(c, plan, this.l, this.tone, { packing: [], rules: [], aiExtras: false });
     this.showText(m.briefingAsText(briefing));
     this.show('🧭 PDF wird gezeichnet …');
-    const { makeBriefing } = await import('../certificate/briefing');
+    const { makeCrewGuide } = await import('../certificate/crewGuide');
+    const { PACKING } = await import('../briefing/packing');
+    const { RULES } = await import('../briefing/rules');
     const x = this.host.logbookExtras();
     const base = { de: 'Crew-Briefing', pl: 'Odprawa-zalogi', en: 'Crew-briefing' }[this.l];
-    this.pdf = await makeBriefing({
+    this.pdf = await makeCrewGuide({
       lang: this.l,
-      briefing,
+      ai: briefing,
       toernName: c.toern.name,
       yacht: x.yacht,
       skipper: x.skipperFull,
       crew: x.crew,
+      info: plan,
+      packing: PACKING[this.l],
+      rules: RULES?.[this.l] ?? null,
+      extraPacking: own.packing,
+      extraRules: own.rules,
       fileBase: `${base}-${safeName(c.toern.name.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss'))}`,
     });
     this.pdfRow.hidden = false;
-    const added = [...extras.packing, ...extras.rules];
-    const ownNote =
-      own.packing.length || own.rules.length
-        ? ` Deine ${own.packing.length} Packlisten-Einträge und ${own.rules.length} Bordregeln sind drin.`
-        : ' Eigene Packliste und Bordregeln kannst du in den Skipper-Einstellungen hinterlegen.';
-    return (
-      `Briefing fertig (Kosten ${formatCost(costUsd)}): PDF zum Teilen, darunter derselbe Text für WhatsApp. Prüf Termine und Beträge.` +
-      ownNote +
-      (added.length ? ` Von der KI ergänzt: ${added.join(', ')}.` : '')
-    );
+    return `Briefing fertig (Kosten ${formatCost(costUsd)}): PDF mit deiner festen Packliste und den Bordregeln, darunter der KI-Text für WhatsApp. Prüf Termine und Beträge.`;
   }
 
   private async yearPost(): Promise<string> {
