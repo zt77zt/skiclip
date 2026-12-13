@@ -18,7 +18,7 @@ import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, typ
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { MilesPanel } from './ui/milesPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
-import { MAP_PHOTOS_KEY, mapPhotosOn, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
+import { MAP_PHOTOS_KEY, mapPhotosOn, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
@@ -501,6 +501,16 @@ function renderList(): void {
       const name = li.querySelector<HTMLElement>('.name')!;
       name.textContent = it.state === 'error' ? (it.error ?? 'Fehler') : it.file.name;
       if (it.state === 'error') name.classList.add('error');
+      const route = routePanel.getRoute();
+      if (it.kind === 'photo' && route && mapPhotosOn() && !photoPlaceOf(it)) {
+        const why = photoPlaceReason(route, it.meta, it.file);
+        if (why) {
+          const w = document.createElement('div');
+          w.className = 'why';
+          w.textContent = why;
+          li.append(w);
+        }
+      }
       const [up, down, del] = li.querySelectorAll<HTMLButtonElement>('button');
       up.disabled = i === 0 || busy;
       down.disabled = i === items.length - 1 || busy;

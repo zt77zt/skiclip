@@ -54,3 +54,24 @@ export function mapPhotosOn(): boolean {
 export function routeExtraSec(placed: number): number {
   return placed > 0 ? Math.min(3, 0.6 + 0.3 * placed) : 0;
 }
+
+/** Kurzer Grund, warum ein Foto nicht auf der Karte liegt (für die Fotoliste). */
+export function photoPlaceReason(route: RouteData, meta: PhotoMeta | null | undefined, file: File): string {
+  if (meta === undefined) return '';
+  const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+  const hasGps = !!meta && meta.lat !== null && meta.lon !== null;
+  if (!meta || (meta.timeMs === null && !hasGps)) {
+    return heic
+      ? 'Nicht auf der Karte: HEIC-Fotos kann die App noch nicht lesen.'
+      : 'Nicht auf der Karte: keine Aufnahmezeit im Foto (z. B. über WhatsApp erhalten, Screenshot oder bearbeitet).';
+  }
+  if (meta.timeMs === null) return 'Nicht auf der Karte: Foto-Position liegt über 3 km von der Route entfernt.';
+  if (route.startMs === undefined || !route.tSec?.length) {
+    return 'Nicht auf der Karte: GPX bitte noch einmal laden (wurde vor dem Update geladen).';
+  }
+  const end = route.startMs + route.tSec[route.tSec.length - 1] * 1000;
+  const hm = (ms: number) => new Date(ms).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const day = (ms: number) => new Date(ms).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  const shot = day(meta.timeMs) !== day(route.startMs) ? `${day(meta.timeMs)} ${hm(meta.timeMs)}` : hm(meta.timeMs);
+  return `Nicht auf der Karte: aufgenommen ${shot} Uhr, GPX läuft ${day(route.startMs)} ${hm(route.startMs)} bis ${hm(end)} Uhr.`;
+}
