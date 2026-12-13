@@ -4,10 +4,9 @@
  * Für WhatsApp-Status und Instagram-Story. Enthält nur Orte, Zahlen und das Foto, keine GPS-Punkte.
  */
 import type { RouteData } from '../route/gpx';
-import { avgKn } from '../route/gpx';
 import type { DayInfo } from './cards';
-import { drawRouteCard, prepareRouteMap, type MapStyle } from './routeCard';
-import { FilmText, KM_PER_NM, type Lang } from '../i18n';
+import { drawRouteCard, prepareRouteMap, skiTiles, type MapStyle } from './routeCard';
+import { FilmText, type Lang } from '../i18n';
 import { drawLogo } from '../brand/logo';
 import { font } from './text';
 import { coverRect } from '../media/photo';
@@ -17,10 +16,10 @@ export const STORY_H = 1920;
 
 const ACCENT = '#ffb547';
 
-const STR: Record<Lang, { day: string; distance: string; underway: string; avg: string; top: string }> = {
-  de: { day: 'Tag', distance: 'Strecke', underway: 'unterwegs', avg: 'Ø Tempo', top: 'max. Tempo' },
-  pl: { day: 'Dzień', distance: 'Dystans', underway: 'w rejsie', avg: 'śr. prędkość', top: 'maks. prędkość' },
-  en: { day: 'Day', distance: 'Distance', underway: 'under way', avg: 'avg. speed', top: 'top speed' },
+const STR: Record<Lang, { day: string; distance: string; slopes: string }> = {
+  de: { day: 'Tag', distance: 'Strecke', slopes: 'Piste' },
+  pl: { day: 'Dzień', distance: 'Dystans', slopes: 'Na stoku' },
+  en: { day: 'Day', distance: 'Distance', slopes: 'On the slopes' },
 };
 
 export interface StoryInput {
@@ -36,32 +35,15 @@ export interface StoryInput {
   footer: string;
 }
 
-function num(n: number, lang: Lang): string {
-  return n.toLocaleString(lang === 'de' ? 'de-DE' : lang === 'pl' ? 'pl-PL' : 'en-GB', {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  });
-}
-
-/** „7:47 h“ */
-function hm(sec: number): string {
-  const m = Math.round(sec / 60);
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
-}
-
 /** Zahlen für die rechte Spalte (Wert, Beschriftung) */
 export function storyStats(route: RouteData | null, _info: DayInfo, ft: FilmText): [string, string][] {
-  const lang = ft.langs.primary;
-  const s = STR[lang];
-  const out: [string, string][] = [];
-  if (route) {
-    out.push([ft.nm(route.distanceNm), s.distance]);
-    if (route.durationSec) out.push([hm(route.durationSec), s.underway]);
-    const avg = avgKn(route);
-    if (avg !== null) out.push([`${num(avg * KM_PER_NM, lang)} km/h`, s.avg]);
-  }
-  if (route?.maxKn) out.push([`${num(route.maxKn * KM_PER_NM, lang)} km/h`, s.top]);
-  return out;
+  if (!route) return [];
+  const s = STR[ft.langs.primary];
+  const slopes = route.ski && route.ski.runs > 0;
+  return [
+    [ft.km(slopes ? route.ski!.runKm : route.distanceKm), slopes ? s.slopes : s.distance],
+    ...skiTiles(route, ft),
+  ];
 }
 
 /** Ausschnitt der Routenkarte (wie im Film am Ende der Animation, mit Skifahrer am Ziel) */
@@ -195,7 +177,8 @@ export async function drawStory(input: StoryInput): Promise<HTMLCanvasElement> {
   ctx.shadowBlur = 10;
   const statW = W - M - statX;
   // ohne Karte die Zahlen unten untereinander, mit Karte neben dem Kärtchen
-  const rowH = map ? 124 : 130;
+  // mit Karte bis zu fünf Zeilen neben dem Kärtchen (Piste, Höhenmeter, Abfahrten, Tempo, Zeit)
+  const rowH = map ? Math.min(124, Math.floor((cardH - 10) / Math.max(1, stats.length))) : 130;
   let sy = map ? cardY + 12 : cardY + cardH - stats.length * rowH + 10;
   for (const [v, l] of stats) {
     ctx.fillStyle = '#fff';

@@ -9,12 +9,12 @@ export interface DayFacts {
   start: string;
   dest: string;
   bay: string;
-  /** Seemeilen, Fahrzeit (h), Durchschnitt und Höchsttempo (kn), Nachtstunden (h) */
-  nm?: number | null;
+  /** Strecke (km), Zeit auf Ski (h), Höchsttempo (km/h), Höhenmeter bergab, Abfahrten */
+  km?: number | null;
   hours?: number | null;
-  avgKn?: number | null;
-  maxKn?: number | null;
-  nightHours?: number | null;
+  maxKmh?: number | null;
+  descentM?: number | null;
+  runs?: number | null;
   /** Wind und Wetter in Worten, z. B. „Wind 4 Bft aus NW, sonnig“ */
   weather?: string;
 }
@@ -23,11 +23,11 @@ function factsText(f: DayFacts): string {
   const out = [`Datum: ${f.date || 'unbekannt'}`];
   if (f.start || f.dest) out.push(`Etappe: ${f.start || '?'} → ${f.dest || '?'}`);
   if (f.bay) out.push(`Bucht/Ankerplatz am Abend: ${f.bay}`);
-  if (f.nm != null) out.push(`Strecke: ${f.nm.toFixed(1)} Seemeilen`);
-  if (f.hours != null) out.push(`Unterwegs: ${f.hours.toFixed(1)} Stunden`);
-  if (f.avgKn != null) out.push(`Durchschnitt: ${f.avgKn.toFixed(1)} kn`);
-  if (f.maxKn != null) out.push(`Höchsttempo: ${f.maxKn.toFixed(1)} kn`);
-  if (f.nightHours) out.push(`Davon nachts: ${f.nightHours.toFixed(1)} Stunden`);
+  if (f.km != null) out.push(`Strecke: ${f.km.toFixed(1)} km`);
+  if (f.hours != null) out.push(`Auf Ski: ${f.hours.toFixed(1)} Stunden`);
+  if (f.descentM != null) out.push(`Höhenmeter bergab: ${Math.round(f.descentM)} m`);
+  if (f.runs != null) out.push(`Abfahrten: ${f.runs}`);
+  if (f.maxKmh != null) out.push(`Höchsttempo: ${f.maxKmh.toFixed(0)} km/h`);
   if (f.weather) out.push(`Wind und Wetter: ${f.weather}`);
   return out.join('\n');
 }

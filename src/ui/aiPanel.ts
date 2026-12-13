@@ -2,7 +2,7 @@ import type { DayVariant } from '../ai/dayTexts';
 import { aiAvailable, AiError, formatCost, imagePart, loadAiSettings, saveAiSettings, TONES, type ImagePart, type Tone } from '../ai/haiku';
 import type { FilmLangs } from '../i18n';
 import type { DayInfo } from '../render/cards';
-import { avgKn, type RouteData } from '../route/gpx';
+import type { RouteData } from '../route/gpx';
 
 /** Die eigentliche KI-Logik (mit zod und SDK) wird erst bei Bedarf geladen. */
 const texts = () => import('../ai/dayTexts');
@@ -233,11 +233,11 @@ export class AiPanel {
       start: d.area.trim(),
       dest: '',
       bay: d.highlight.trim(),
-      nm: r ? r.distanceNm : null,
-      hours: r?.durationSec ? r.durationSec / 3600 : null,
-      avgKn: r ? avgKn(r) : null,
-      maxKn: r?.maxKn ?? null,
-      nightHours: r?.nightSec ? r.nightSec / 3600 : null,
+      km: r ? r.distanceKm : null,
+      hours: (r?.ski?.skiSec ?? r?.durationSec) ? (r!.ski?.skiSec ?? r!.durationSec!) / 3600 : null,
+      maxKmh: r?.ski?.maxKmh ?? null,
+      descentM: r?.ski && r.ski.eleMax !== null ? r.ski.descentM : null,
+      runs: r?.ski && r.ski.eleMax !== null ? r.ski.runs : null,
     };
   }
 

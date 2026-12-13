@@ -13,51 +13,54 @@ export interface FilmLangs {
 export const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', pl: 'Polski', en: 'English' };
 export const DEFAULT_LANGS: FilmLangs = { primary: 'de', second: null };
 
-/** Umrechnung, solange die GPX-Auswertung noch Seemeilen und Knoten liefert (bis Schritt 2). */
-export const KM_PER_NM = 1.852;
-
 const LOCALE: Record<Lang, string> = { de: 'de-DE', pl: 'pl-PL', en: 'en-GB' };
 
 const STR = {
   de: {
+    onSlopes: 'auf der Piste',
+    vertical: 'Höhenmeter',
+    runs: (n: number): string => (n === 1 ? 'Abfahrt' : 'Abfahrten'),
+    topSpeed: 'Höchsttempo',
+    onSkis: 'auf Ski',
     highlight: 'Highlight des Tages',
     routeOfDay: 'Route des Tages',
-    underway: (d: string) => `${d} unterwegs`,
     ourVoyage: 'Unser Skiurlaub',
     daysAtSea: (n: number) => `${n} ${n === 1 ? 'Skitag' : 'Skitage'}`,
     thanks: 'Danke fürs Zuschauen!',
     by: (name: string) => `Film: ${name}`,
     qr: 'Ein Dankeschön geben',
-    avg: 'Ø',
-    max: 'max.',
     shareTitle: (t: string) => `${t} – unser Skifilm ⛷️`,
     shareThanks: (url: string) => `Danke fürs Anschauen! Wer ein Dankeschön geben mag: ${url}`,
   },
   pl: {
+    onSlopes: 'na stoku',
+    vertical: 'przewyższenie',
+    runs: (n: number): string => (n === 1 ? 'zjazd' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'zjazdy' : 'zjazdów'),
+    topSpeed: 'prędkość maks.',
+    onSkis: 'na nartach',
     highlight: 'Hit dnia',
     routeOfDay: 'Trasa dnia',
-    underway: (d: string) => `${d} w drodze`,
     ourVoyage: 'Nasz wyjazd na narty',
     daysAtSea: (n: number) => `${n} ${n === 1 ? 'dzień' : 'dni'} na nartach`,
     thanks: 'Dzięki za obejrzenie!',
     by: (name: string) => `Film: ${name}`,
     qr: 'Podziękuj',
-    avg: 'śr.',
-    max: 'maks.',
     shareTitle: (t: string) => `${t} – nasz film z nart ⛷️`,
     shareThanks: (url: string) => `Dzięki za obejrzenie! Kto chce podziękować: ${url}`,
   },
   en: {
+    onSlopes: 'on the slopes',
+    vertical: 'vertical',
+    runs: (n: number): string => (n === 1 ? 'run' : 'runs'),
+    topSpeed: 'top speed',
+    onSkis: 'on skis',
     highlight: 'Highlight of the day',
     routeOfDay: 'Route of the day',
-    underway: (d: string) => `${d} on the move`,
     ourVoyage: 'Our ski trip',
     daysAtSea: (n: number) => `${n} ${n === 1 ? 'day' : 'days'} on skis`,
     thanks: 'Thanks for watching!',
     by: (name: string) => `Film by ${name}`,
     qr: 'Say thank you',
-    avg: 'avg.',
-    max: 'max.',
     shareTitle: (t: string) => `${t} – our ski film ⛷️`,
     shareThanks: (url: string) => `Thanks for watching! If you'd like to say thank you: ${url}`,
   },
@@ -124,20 +127,31 @@ export class FilmText {
     });
   }
 
-  /** Strecke (intern noch in Seemeilen gespeichert) als Kilometer: „32,7 km“ */
-  nm(n: number): string {
-    const l = this.langs.primary;
-    return `${(n * KM_PER_NM).toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+  /** Zahl in der Hauptsprache, z. B. „32,7“ oder „3.698“ */
+  num(n: number, digits = 0): string {
+    return n.toLocaleString(LOCALE[this.langs.primary], { minimumFractionDigits: digits, maximumFractionDigits: digits });
   }
 
-  /** „Ø 24,8 km/h · max. 67,2 km/h“ in der Hauptsprache (Eingabe in Knoten); leer ohne Werte. */
-  speeds(avg: number | null, max: number | null): string {
-    const l = this.langs.primary;
-    const f = (n: number) => `${(n * KM_PER_NM).toLocaleString(LOCALE[l], { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km/h`;
-    const out: string[] = [];
-    if (avg !== null) out.push(`${STR[l].avg} ${f(avg)}`);
-    if (max !== null) out.push(`${STR[l].max} ${f(max)}`);
-    return out.join('  ·  ');
+  /** Strecke: „32,7 km“ */
+  km(n: number): string {
+    return `${this.num(n, 1)} km`;
+  }
+
+  /** Tempo: „68 km/h“ */
+  kmh(n: number): string {
+    return `${this.num(Math.round(n))} km/h`;
+  }
+
+  /** Zeit: „3:08 h“ */
+  hours(sec: number): string {
+    const m = Math.round(sec / 60);
+    return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')} h`;
+  }
+
+  /** Fester Text nur in der Hauptsprache (für kleine Beschriftungen unter Zahlen). */
+  short<K extends keyof Strings>(key: K, ...args: Strings[K] extends (...a: infer A) => string ? A : []): string {
+    const v = STR[this.langs.primary][key] as unknown;
+    return typeof v === 'function' ? (v as (...a: unknown[]) => string)(...args) : (v as string);
   }
 
   /** Eigener Text: zweisprachig an „/“ getrennt (nur im zweisprachigen Modus). */

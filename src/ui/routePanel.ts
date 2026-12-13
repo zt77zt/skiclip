@@ -1,4 +1,4 @@
-import { buildRoute, formatDurationHm, formatNm, parseGpx, type GpxDay, type RouteData } from '../route/gpx';
+import { buildRoute, formatDurationHm, formatKm, normalizeRoute, parseGpx, type GpxDay, type RouteData } from '../route/gpx';
 import { formatDateDe } from '../render/cards';
 
 const KEY = 'skiclip.route';
@@ -31,7 +31,7 @@ export class RoutePanel {
       const raw = localStorage.getItem(KEY);
       if (raw) {
         const saved = JSON.parse(raw) as { route: RouteData; fileName: string };
-        this.route = saved.route;
+        this.route = normalizeRoute(saved.route);
         this.fileName = saved.fileName;
       }
     } catch {
@@ -119,8 +119,14 @@ export class RoutePanel {
     box.hidden = !r;
     if (!r) return;
 
-    const parts = [formatNm(r.distanceNm)];
-    if (r.durationSec) parts.push(formatDurationHm(r.durationSec));
+    const parts = [formatKm(r.distanceKm)];
+    const ski = r.ski;
+    if (ski && ski.eleMax !== null) {
+      parts.push(`${ski.runs} ${ski.runs === 1 ? 'Abfahrt' : 'Abfahrten'}`, `↓ ${ski.descentM.toLocaleString('de-DE')} Hm`);
+    }
+    if (ski?.maxKmh) parts.push(`max. ${Math.round(ski.maxKmh)} km/h`);
+    const sec = ski?.skiSec ?? r.durationSec;
+    if (sec) parts.push(`${formatDurationHm(sec)} auf Ski`);
     summary.textContent = `${r.date ? formatDateDe(r.date) : 'ohne Datum'} · ${parts.join(' · ')}`;
 
     // Tagesauswahl nur, wenn die Datei mehrere Tage enthält (und noch geladen ist)
