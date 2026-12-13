@@ -107,3 +107,8 @@ Deployment: `.github/workflows/pages.yml` baut bei jedem Push auf `main` und ver
 ## Story-Bild pro Tag
 
 In „Heute“ unter der Vorschau: „📸 Story-Bild erstellen“ macht ohne Video ein Hochformat-Bild (1080 × 1920, JPEG) für WhatsApp-Status oder Instagram. Foto vollflächig, oben Datum, „Tag N“ und Start → Ziel, unten Routen-Kärtchen mit Strecke, Zeit, Ø Tempo und Wetter. Mit ◀ ▶ eine andere Aufnahme wählen; bei Clips das Bild aus der Clipmitte. Speichern oder direkt teilen. Sprache = Filmsprache des Törns.
+
+## Meine Ankerplätze
+
+Unter „Mehr“ → „⚓ Meine Ankerplätze“: alle Plätze aus allen Törns auf einer Karte und in einer Liste. Sie entstehen automatisch aus gespeicherten Tagen mit GPX (Anfang und Ende der Route; Name aus Start bzw. Bucht/Ziel, Art aus dem Logbuch-Liegeplatz; unter 300 m = derselbe Platz). Pro Platz Notizen: Grund, Tiefe, Halt, Schwell, Windschutz per Windrose, Restaurant, Notizen, Sterne, Foto. Filter nach Törn und „Wind aus …“ (grün = geschützt). „📖 Revierhandbuch als PDF“. In „Heute“ im Logbuch: „⚓ Notiz zum Ankerplatz“. Die Plätze sind in jeder Törn-Sicherung (ZIP) enthalten.
+
