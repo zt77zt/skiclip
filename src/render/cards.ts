@@ -1,4 +1,5 @@
 import { VIDEO } from '../config';
+import { drawLogo, LOGO_ASPECT } from '../brand/logo';
 import { font, fitText } from './text';
 import { smooth } from './timeline';
 import { FilmText } from '../i18n';
@@ -144,7 +145,7 @@ export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, loca
  * Titelbild: kleine Zeile oben (z. B. Datum, zweisprachig zwei Zeilen),
  * große Zeile darunter (z. B. Start → Ziel oder Törnname), optional eine zweite Sprache des großen Texts.
  */
-export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], main: string, local: number, mainSub = ''): void {
+export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], main: string, local: number, mainSub = '', logo = false): void {
   drawCardBackground(ctx, local);
   const blocks: Block[] = [];
   if (date[0]) blocks.push({ text: date[0], weight: 600, maxSize: 50, minSize: 50, maxLines: 1, color: ACCENT, lineH: 1.2, gap: 0, delay: 0.3, single: true });
@@ -152,6 +153,11 @@ export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], mai
   if (main) blocks.push({ text: main, weight: 800, maxSize: 110, minSize: 64, maxLines: 4, color: '#ffffff', lineH: 1.15, gap: 40, delay: 0.6 });
   if (mainSub) blocks.push({ text: mainSub, weight: 600, maxSize: 64, minSize: 44, maxLines: 3, color: MUTED, lineH: 1.15, gap: 18, delay: 0.8 });
   drawBlocks(ctx, blocks, VIDEO.height * 0.42, 140, local);
+  // Gesamtfilm: Logo des Skippers klein unten in der Mitte, sanft eingeblendet
+  if (logo) {
+    const lw = 220;
+    drawLogo(ctx, true, (VIDEO.width - lw) / 2, VIDEO.height - 200 - lw / LOGO_ASPECT, lw, 0.9 * smooth((local - 0.9) / 0.8));
+  }
 }
 
 export function drawEndCard(ctx: CanvasRenderingContext2D, info: DayInfo, local: number, contact = '', ft: FilmText = new FilmText()): void {

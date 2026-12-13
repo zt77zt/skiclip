@@ -4,6 +4,7 @@ import { contactLine, type SkipperSettings } from '../skipper';
 import { drawCardBackground } from './cards';
 import { fitText, font } from './text';
 import { smooth } from './timeline';
+import { drawLogo, logoImage } from '../brand/logo';
 import { FilmText, thanksUrlFor } from '../i18n';
 
 export const THANKS_SEC = 5;
@@ -38,7 +39,8 @@ export function drawThanksCard(ctx: CanvasRenderingContext2D, s: SkipperSettings
   const t = fitText(ctx, title[0], 800, W - 160, 2, two ? 88 : 100, 60);
   ctx.font = font(800, t.size);
   ctx.fillStyle = '#ffffff';
-  const top = two ? 190 : 230;
+  const hasLogo = !!logoImage(true);
+  const top = hasLogo ? (two ? 100 : 120) : two ? 190 : 230;
   t.lines.forEach((l, i) => ctx.fillText(l, W / 2, top + i * t.size * 1.15));
   let y = top + t.lines.length * t.size * 1.15;
   const subTitle = title[1];
@@ -48,6 +50,11 @@ export function drawThanksCard(ctx: CanvasRenderingContext2D, s: SkipperSettings
     ctx.fillStyle = '#c9d7e4';
     t2.lines.forEach((l, i) => ctx.fillText(l, W / 2, y + 12 + i * t2.size * 1.15));
     y += 12 + t2.lines.length * t2.size * 1.15;
+  }
+  // Logo groß über dem Namen
+  if (hasLogo) {
+    const lw = 360;
+    y += 24 + drawLogo(ctx, true, (W - lw) / 2, y + 24, lw);
   }
   ctx.font = font(600, 50);
   ctx.fillStyle = '#ffb547';
@@ -62,7 +69,7 @@ export function drawThanksCard(ctx: CanvasRenderingContext2D, s: SkipperSettings
     const quiet = 4;
     const cell = size / (n + quiet * 2);
     const x0 = (W - size) / 2;
-    const y0 = 640;
+    const y0 = hasLogo ? Math.max(660, y + 26 + 50 + 50) : 640;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.roundRect(x0 - 10, y0 - 10, size + 20, size + 20, 28);

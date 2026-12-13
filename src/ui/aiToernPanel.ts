@@ -1,4 +1,5 @@
 import { aiAvailable, AiError, formatCost, loadAiSettings } from '../ai/haiku';
+import { logoUrl } from '../brand/logo';
 import type { BlogPost, ToernContext } from '../ai/toernTexts';
 import type { Lang } from '../i18n';
 import type { DayFilm, Toern } from '../store/db';
@@ -68,7 +69,7 @@ export class AiToernPanel {
     this.box.addEventListener('toggle', () => void this.loadYears());
     this.copyBtn.onclick = () => void this.copy();
     this.shareBtn.onclick = () => void this.share();
-    this.htmlBtn.onclick = () => this.downloadHtml();
+    this.htmlBtn.onclick = () => void this.downloadHtml();
     window.addEventListener('online', () => this.refresh());
     window.addEventListener('offline', () => this.refresh());
     this.refresh();
@@ -330,9 +331,18 @@ export class AiToernPanel {
     }
   }
 
-  private downloadHtml(): void {
+  private async downloadHtml(): Promise<void> {
     if (!this.html) return;
-    const doc = `<!DOCTYPE html>\n<html lang="${this.l}"><head><meta charset="utf-8"><title>${this.htmlName}</title></head><body>\n${this.html}\n</body></html>\n`;
+    // Logo oben, als Bild direkt in der Datei (keine Verbindung nötig)
+    let logo = '';
+    try {
+      const svg = await (await fetch(logoUrl(false))).text();
+      const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(svg)));
+      logo = `<p><img src="data:image/svg+xml;base64,${b64}" alt="Logo" width="200" style="width:200px;height:auto"></p>\n`;
+    } catch {
+      /* ohne Logo */
+    }
+    const doc = `<!DOCTYPE html>\n<html lang="${this.l}"><head><meta charset="utf-8"><title>${this.htmlName}</title></head><body>\n${logo}${this.html}\n</body></html>\n`;
     downloadFile(new File([doc], this.htmlName, { type: 'text/html' }));
     this.show(`„${this.htmlName}“ liegt im Ordner Download.`);
   }

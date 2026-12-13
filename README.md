@@ -91,3 +91,7 @@ npm run build     # Typprüfung + Build nach dist/
 - `src/share.ts` – Teilen, Download, Wake Lock
 
 Deployment: `.github/workflows/pages.yml` baut bei jedem Push auf `main` und veröffentlicht auf GitHub Pages.
+
+## Logo
+- Tomeks Logo in `public/brand/` (`logo.svg` blau, `logo-white.svg` weiß, auf viewBox 34 99 295 202 zugeschnitten), Helfer `src/brand/logo.ts` (`preloadLogos`, `drawLogo`, `ownerLine`, `drawPdfFooter`).
+- Im Einsatz: Kopf und Fußzeile aller PDFs (Crew-Briefing, Meilennachweis mit Stempel neben der Unterschrift, Logbuch, Meilenkonto, Kombüsenplan), Danke-Abspann und Titel des Gesamtfilms, App-Symbol (`public/icons`, erzeugt aus dem weißen Logo), Kopfzeile der App, Dankeseite, HTML-Download von Törnbericht und Jahresrückblick.

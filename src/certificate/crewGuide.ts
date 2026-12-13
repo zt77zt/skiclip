@@ -9,7 +9,7 @@ import type { Lang } from '../i18n';
 import { functionName, type CrewFunction, type Yacht } from './certificate';
 import { f, GOLD, GREY, LINE, M, NAVY, page, PH, PW, wrap } from './logbook';
 import { canvasesToPdf } from './pdf';
-import { loadSkipper } from '../skipper';
+import { drawLogo, drawPdfFooter, ownerLine, preloadLogos } from '../brand/logo';
 
 export interface CrewGuideData {
   lang: Lang;
@@ -43,6 +43,7 @@ const BOTTOM = PH - 145;
 const RED = '#b3261e';
 
 export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
+  await preloadLogos();
   const t = T[d.lang];
   const pages: HTMLCanvasElement[] = [];
   let [c, ctx] = page();
@@ -55,6 +56,9 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   let col = 0;
   let colTop = M;
   let col0End = 0;
+  // Platz rechts für das Logo im Kopf
+  let logoReserve = 0;
+  let logoBottom = 0;
   const colW = () => (cols === 1 ? W : (W - GAP) / 2);
   const X = () => M + col * (colW() + GAP);
 
@@ -65,6 +69,7 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     col = 0;
     colTop = M;
     col0End = 0;
+    logoBottom = 0;
   };
   const need = (h: number) => {
     if (y + h <= BOTTOM) return;
@@ -84,7 +89,7 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     return wrap(ctx, text, w);
   };
   const para = (text: string, size: number, color: string, weight = 400, gap = 14, indent = 0, italic = false) => {
-    for (const line of lines(text, size, weight, colW() - indent, italic)) {
+    for (const line of lines(text, size, weight, colW() - indent - (y < logoBottom ? logoReserve : 0), italic)) {
       need(size * 1.35);
       ctx.font = f(weight, size, italic);
       ctx.fillStyle = color;
@@ -170,6 +175,9 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   };
 
   // ---- Kopf ----
+  const LOGO_W = 270;
+  logoBottom = M - 30 + drawLogo(ctx, false, PW - M - LOGO_W, M - 30, LOGO_W);
+  logoReserve = LOGO_W + 30;
   ctx.fillStyle = GOLD;
   ctx.font = f(700, 34);
   ctx.fillText(t.head.toUpperCase(), M, y);
@@ -212,6 +220,8 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
     if (start === 'page') {
       // eigener Teil auf neuer Seite, z. B. zum Packen zu Hause
       if (y > M) newPage();
+      logoBottom = M - 30 + drawLogo(ctx, false, PW - M - 220, M - 30, 220);
+      logoReserve = 250;
       ctx.fillStyle = GOLD;
       ctx.font = f(700, 34);
       ctx.fillText(`${t.head} · ${d.toernName}`.toUpperCase(), M, y);
@@ -292,25 +302,18 @@ export async function makeCrewGuide(d: CrewGuideData): Promise<File> {
   }
 
   // ---- Fußzeilen ----
-  const year = new Date().getFullYear();
-  const website = (d.website ?? loadSkipper().website ?? '').trim();
+  const foot = ownerLine(t.foot, d.skipper, d.website);
   pages.forEach((p, n) => {
-    const x = p.getContext('2d')!;
-    x.strokeStyle = LINE;
-    x.lineWidth = 2;
-    x.beginPath();
-    x.moveTo(M, PH - 120);
-    x.lineTo(PW - M, PH - 120);
-    x.stroke();
-    x.font = f(400, 26);
-    x.fillStyle = GREY;
-    x.textAlign = 'left';
-    // Fußzeile: Herkunft sichtbar für die Crew, z. B. „Erstellt mit Törnclip · © 2026 Tomasz Ziemiakowski · www.tomzimi.eu“
-    const owner = [d.skipper.trim() && `© ${year} ${d.skipper.trim()}`, website].filter(Boolean).join(' · ');
-    x.fillText([t.foot, owner].filter(Boolean).join(' · '), M, PH - 100, PW - 2 * M - 220);
-    x.textAlign = 'right';
-    x.fillText(`${t.page} ${n + 1}/${pages.length}`, PW - M, PH - 100);
-    x.textAlign = 'left';
+    drawPdfFooter(p.getContext('2d')!, {
+      left: M,
+      right: PW - M,
+      lineY: PH - 125,
+      text: foot,
+      rightText: `${t.page} ${n + 1}/${pages.length}`,
+      font: f(400, 26),
+      color: GREY,
+      line: LINE,
+    });
   });
 
   const blob = await canvasesToPdf(pages, `${t.head} – ${d.toernName}`, 0.88);

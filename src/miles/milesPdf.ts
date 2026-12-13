@@ -1,4 +1,5 @@
 import { canvasesToPdf } from '../certificate/pdf';
+import { drawLogo, drawPdfFooter, ownerLine, preloadLogos } from '../brand/logo';
 import { f, GOLD, GREY, LINE, M, NAVY, page, PH, PW } from '../certificate/logbook';
 import { loadImage } from '../certificate/certificate';
 import type { Lang } from '../i18n';
@@ -39,6 +40,7 @@ export interface MilesPdfData {
 }
 
 export async function makeMilesPdf(d: MilesPdfData): Promise<File> {
+  await preloadLogos();
   const t = T[d.lang];
   const loc = LOCALE[d.lang];
   const num = (n: number) => n.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -79,6 +81,7 @@ export async function makeMilesPdf(d: MilesPdfData): Promise<File> {
     if (pi === 0) {
       ctx.fillStyle = NAVY;
       ctx.fillRect(0, 0, PW, 16);
+      drawLogo(ctx, false, PW - M - 270, 90, 270);
       ctx.fillStyle = GOLD;
       ctx.font = f(700, 30);
       ctx.fillText(t.sub.toUpperCase(), M, 120);
@@ -205,18 +208,16 @@ export async function makeMilesPdf(d: MilesPdfData): Promise<File> {
       ctx.fillText(t.signature, sx, lineY + 16);
     }
     // Fuß
-    ctx.strokeStyle = LINE;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(M, PH - 130);
-    ctx.lineTo(PW - M, PH - 130);
-    ctx.stroke();
-    ctx.font = f(400, 24);
-    ctx.fillStyle = GREY;
-    ctx.fillText(t.foot, M, PH - 105);
-    ctx.textAlign = 'right';
-    ctx.fillText(`${t.page} ${pi + 1}/${pagesRows.length}`, PW - M, PH - 105);
-    ctx.textAlign = 'left';
+    drawPdfFooter(ctx, {
+      left: M,
+      right: PW - M,
+      lineY: PH - 130,
+      text: ownerLine(t.foot, d.skipper.fullName.trim() || d.skipper.name.trim(), d.skipper.website),
+      rightText: `${t.page} ${pi + 1}/${pagesRows.length}`,
+      font: f(400, 24),
+      color: GREY,
+      line: LINE,
+    });
     canvases.push(c);
   });
   const blob = await canvasesToPdf(canvases, `${t.title}${d.year ? ' ' + d.year : ''}`, 0.9);

@@ -2,6 +2,7 @@
  * Meilennachweis als PDF: eine A4-Seite (bei vielen Tagen mehrere), gezeichnet auf Canvas.
  * Sprache Deutsch, Polnisch oder Englisch. Alles offline.
  */
+import { drawLogo, LOGO_ASPECT, ownerLine, preloadLogos } from '../brand/logo';
 import type { Lang } from '../i18n';
 import { FilmText } from '../i18n';
 import type { RouteData } from '../route/gpx';
@@ -72,6 +73,7 @@ const T = {
     signature: 'Unterschrift Skipper',
     licence: 'Lizenz',
     no: 'Nr.',
+    foot: 'Erstellt mit Törnclip',
     note: 'Seemeilen und Fahrzeiten aus GPS-Aufzeichnungen (GPX), gemessen entlang des Tracks. Nachtstunden: zwischen Sonnenuntergang und Sonnenaufgang.',
     page: (i: number, n: number) => `Seite ${i} von ${n}`,
     file: 'Meilennachweis',
@@ -96,6 +98,7 @@ const T = {
     signature: 'Podpis skippera',
     licence: 'Patent',
     no: 'nr',
+    foot: 'Utworzono w Törnclip',
     note: 'Mile i czas żeglugi według zapisu GPS (GPX), mierzone wzdłuż śladu. Godziny nocne: od zachodu do wschodu słońca.',
     page: (i: number, n: number) => `Strona ${i} z ${n}`,
     file: 'Potwierdzenie-mil',
@@ -120,6 +123,7 @@ const T = {
     signature: "Skipper's signature",
     licence: 'Licence',
     no: 'no.',
+    foot: 'Made with Törnclip',
     note: 'Sea miles and times from GPS recordings (GPX), measured along the track. Night hours: between sunset and sunrise.',
     page: (i: number, n: number) => `Page ${i} of ${n}`,
     file: 'Sea-miles-certificate',
@@ -194,6 +198,7 @@ async function mapImage(data: CertData): Promise<HTMLCanvasElement | null> {
 }
 
 export async function makeCertificate(data: CertData): Promise<File> {
+  await preloadLogos();
   const t = T[data.lang];
   const loc = LOCALE[data.lang];
   const ft = new FilmText({ primary: data.lang, second: null });
@@ -250,9 +255,11 @@ export async function makeCertificate(data: CertData): Promise<File> {
     let y: number;
 
     if (pi === 0) {
+      // Logo oben rechts
+      const logoH = drawLogo(ctx, false, PW - M - 270, 70, 270);
       ctx.fillStyle = NAVY;
       ctx.font = f(800, data.lang === 'pl' ? 58 : 70);
-      ctx.fillText(fitOne(ctx, t.title, PW - 2 * M), M, 240);
+      ctx.fillText(fitOne(ctx, t.title, PW - 2 * M - (logoH ? 300 : 0)), M, 240);
       ctx.fillStyle = GOLD;
       ctx.fillRect(M, 272, 220, 7);
 
@@ -383,10 +390,14 @@ export async function makeCertificate(data: CertData): Promise<File> {
       ctx.fillStyle = '#1d2733';
       ctx.fillText(fitOne(ctx, [data.place.trim(), dateFmt.format(data.issued)].filter(Boolean).join(', '), half), M, lineY - 18);
       const sx = M + half + 80;
+      // kleines Logo rechts über der Linie, wie ein Stempel
+      const stampW = 160;
+      const stampH = drawLogo(ctx, false, sx + half - stampW, lineY - stampW / LOGO_ASPECT - 14, stampW, 0.9);
+      const sigW = stampH ? half - stampW - 20 : half;
       if (sig) {
         const sh = 170;
-        const sw = Math.min(half, (sig.width / sig.height) * sh);
-        ctx.drawImage(sig, sx + (half - sw) / 2, lineY - sh + 20, sw, sh);
+        const sw = Math.min(sigW, (sig.width / sig.height) * sh);
+        ctx.drawImage(sig, sx + (sigW - sw) / 2, lineY - sh + 20, sw, sh);
       }
       ctx.strokeStyle = '#1d2733';
       ctx.lineWidth = 2;
@@ -422,12 +433,17 @@ export async function makeCertificate(data: CertData): Promise<File> {
     ctx.moveTo(M, PH - 130);
     ctx.lineTo(PW - M, PH - 130);
     ctx.stroke();
-    ctx.font = f(400, 21);
+    const fl = drawLogo(ctx, false, M, PH - 116, 64) ? 80 : 0;
+    const fw = PW - 2 * M - fl - (pages.length > 1 ? 240 : 0);
+    ctx.font = f(500, 21);
     ctx.fillStyle = GREY;
-    wrap(ctx, t.note, PW - 2 * M - (pages.length > 1 ? 240 : 0)).slice(0, 2).forEach((l, i) => ctx.fillText(l, M, PH - 92 + i * 30));
+    ctx.fillText(fitOne(ctx, ownerLine(t.foot, data.skipper.fullName.trim() || data.skipper.name.trim(), data.skipper.website), fw), M + fl, PH - 96);
+    ctx.font = f(400, 19);
+    wrap(ctx, t.note, fw).slice(0, 2).forEach((l, i) => ctx.fillText(l, M + fl, PH - 70 + i * 26));
     if (pages.length > 1) {
+      ctx.font = f(400, 21);
       ctx.textAlign = 'right';
-      ctx.fillText(t.page(pi + 1, pages.length), PW - M, PH - 92);
+      ctx.fillText(t.page(pi + 1, pages.length), PW - M, PH - 96);
       ctx.textAlign = 'left';
     }
     canvases.push(c);

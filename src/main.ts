@@ -35,6 +35,10 @@ import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor,
 import { putToern, renameToern } from './store/db';
 import type { BoatKind } from './render/boat';
 import { fitMusic } from './media/music';
+import { preloadLogos } from './brand/logo';
+
+// Logo für Filme und PDFs früh laden (offline aus dem Cache)
+void preloadLogos();
 
 declare const __BUILD_TIME__: string;
 
@@ -848,6 +852,7 @@ async function renderToern(): Promise<void> {
   hideError();
   setBusy(true);
   resultCard.hidden = true;
+  await preloadLogos();
   progressBox.hidden = false;
   setProgress(0, 'Gesamtfilm wird vorbereitet …');
   abort = new AbortController();

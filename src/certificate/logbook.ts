@@ -2,6 +2,7 @@
  * Törnlogbuch als PDF (Schritt 7e): Deckblatt mit Gesamtroute und Etappen, danach eine Seite pro Tag
  * mit Karte, Zahlen und Logbucheintrag. Die Einträge formuliert auf Wunsch der KI-Helfer, sonst steht dort der Tagestext.
  */
+import { drawLogo, drawPdfFooter, ownerLine, preloadLogos } from '../brand/logo';
 import { weatherLine } from '../weather';
 import { VIDEO } from '../config';
 import { FilmText, type Lang } from '../i18n';
@@ -32,19 +33,19 @@ const T = {
     title: 'Törnlogbuch', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', legs: 'Etappen', day: 'Tag',
     date: 'Datum', leg: 'Etappe', nm: 'sm', dist: 'Strecke', under: 'Unterwegs', avg: 'Ø Tempo', max: 'Höchsttempo', night: 'Nachts', weather: 'Wind und Wetter',
     total: 'Gesamt', days: 'Tage', entry: 'Logbucheintrag', moments: 'Momente', bay: 'Ankerplatz', page: 'Seite', none: 'Kein Eintrag.',
-    foot: 'Erstellt mit Törnclip. Zahlen aus den GPX-Aufzeichnungen.',
+    foot: 'Erstellt mit Törnclip',
   },
   pl: {
     title: 'Dziennik rejsu', yacht: 'Jacht', skipper: 'Skipper', crew: 'Załoga', legs: 'Etapy', day: 'Dzień',
     date: 'Data', leg: 'Etap', nm: 'Mm', dist: 'Dystans', under: 'W rejsie', avg: 'Śr. prędkość', max: 'Maks. prędkość', night: 'W nocy', weather: 'Wiatr i pogoda',
     total: 'Razem', days: 'Dni', entry: 'Wpis do dziennika', moments: 'Chwile', bay: 'Kotwicowisko', page: 'Strona', none: 'Brak wpisu.',
-    foot: 'Utworzono w Törnclip. Dane z zapisów GPX.',
+    foot: 'Utworzono w Törnclip',
   },
   en: {
     title: 'Logbook', yacht: 'Yacht', skipper: 'Skipper', crew: 'Crew', legs: 'Legs', day: 'Day',
     date: 'Date', leg: 'Leg', nm: 'nm', dist: 'Distance', under: 'Under way', avg: 'Avg speed', max: 'Top speed', night: 'At night', weather: 'Wind and weather',
     total: 'Total', days: 'Days', entry: 'Log entry', moments: 'Moments', bay: 'Anchorage', page: 'Page', none: 'No entry.',
-    foot: 'Made with Törnclip. Figures from GPX tracks.',
+    foot: 'Made with Törnclip',
   },
 };
 const LOCALE: Record<Lang, string> = { de: 'de-DE', pl: 'pl-PL', en: 'en-GB' };
@@ -112,20 +113,17 @@ async function mapCrop(route: RouteData, from: string, to: string, dayEnds: numb
   return out;
 }
 
-function footer(ctx: CanvasRenderingContext2D, t: (typeof T)['de'], n: number, total: number, name: string): void {
-  ctx.strokeStyle = LINE;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(M, PH - 120);
-  ctx.lineTo(PW - M, PH - 120);
-  ctx.stroke();
-  ctx.font = f(400, 26);
-  ctx.fillStyle = GREY;
-  ctx.textAlign = 'left';
-  ctx.fillText(`${name} · ${t.foot}`, M, PH - 100, PW - 2 * M - 220);
-  ctx.textAlign = 'right';
-  ctx.fillText(`${t.page} ${n}/${total}`, PW - M, PH - 100);
-  ctx.textAlign = 'left';
+function footer(ctx: CanvasRenderingContext2D, t: (typeof T)['de'], n: number, total: number, skipper: string): void {
+  drawPdfFooter(ctx, {
+    left: M,
+    right: PW - M,
+    lineY: PH - 125,
+    text: ownerLine(t.foot, skipper),
+    rightText: `${t.page} ${n}/${total}`,
+    font: f(400, 26),
+    color: GREY,
+    line: LINE,
+  });
 }
 
 function factBoxes(ctx: CanvasRenderingContext2D, y: number, items: [string, string][]): number {
@@ -149,6 +147,7 @@ function factBoxes(ctx: CanvasRenderingContext2D, y: number, items: [string, str
 }
 
 export async function makeLogbook(d: LogbookData): Promise<File> {
+  await preloadLogos();
   const t = T[d.lang];
   const loc = LOCALE[d.lang];
   const num = (n: number) => n.toLocaleString(loc, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -168,13 +167,14 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
   {
     const [c, ctx] = page();
     let y = M;
+    const logoH = drawLogo(ctx, false, PW - M - 270, M - 30, 270);
     ctx.fillStyle = GOLD;
     ctx.font = f(700, 40);
     ctx.fillText(`⚓ ${t.title}`, M, y);
     y += 70;
     ctx.fillStyle = NAVY;
     ctx.font = f(800, 84);
-    for (const line of wrap(ctx, d.toernName, PW - 2 * M).slice(0, 2)) {
+    for (const line of wrap(ctx, d.toernName, PW - 2 * M - (logoH ? 300 : 0)).slice(0, 2)) {
       ctx.fillText(line, M, y);
       y += 100;
     }
@@ -258,7 +258,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
       ctx.textAlign = 'left';
       ty += rowH;
     });
-    footer(ctx, t, 1, total, d.toernName);
+    footer(ctx, t, 1, total, d.skipper);
     pages.push(c);
   }
 
@@ -267,13 +267,14 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
     const x = days[i];
     const [c, ctx] = page();
     let y = M;
+    const dayLogo = drawLogo(ctx, false, PW - M - 180, M - 24, 180) ? 210 : 0;
     ctx.fillStyle = GOLD;
     ctx.font = f(700, 34);
-    ctx.fillText(`${t.day} ${i + 1} · ${longDate(x.date)}`, M, y, PW - 2 * M);
+    ctx.fillText(`${t.day} ${i + 1} · ${longDate(x.date)}`, M, y, PW - 2 * M - dayLogo);
     y += 60;
     ctx.fillStyle = NAVY;
     ctx.font = f(800, 68);
-    ctx.fillText(`${x.start || '?'} → ${x.dest || '?'}`, M, y, PW - 2 * M);
+    ctx.fillText(`${x.start || '?'} → ${x.dest || '?'}`, M, y, PW - 2 * M - dayLogo);
     y += 90;
     if (x.bay) {
       ctx.font = f(500, 34);
@@ -359,7 +360,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
         y += 44;
       }
     }
-    footer(ctx, t, i + 2, total, d.toernName);
+    footer(ctx, t, i + 2, total, d.skipper);
     pages.push(c);
   }
 

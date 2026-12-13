@@ -2,6 +2,7 @@
  * Kombüsenplan zum Ausdrucken (Entwurf): A4 quer, eine Zeile pro Tag, eine Spalte pro Crewmitglied
  * (ohne Skipper), Kästchen zum Ankreuzen für Frühstück, Kochen und Spülen.
  */
+import { drawLogo, ownerLine, preloadLogos } from '../brand/logo';
 import type { Lang } from '../i18n';
 import { canvasesToPdf } from './pdf';
 
@@ -54,6 +55,7 @@ const FONT = 'system-ui, Roboto, "Segoe UI", sans-serif';
 const f = (w: number, s: number) => `${w} ${s}px ${FONT}`;
 
 export async function makeGalley(d: GalleyData): Promise<File> {
+  await preloadLogos();
   const t = T[d.lang];
   const c = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const ctx = c.getContext('2d')!;
@@ -98,6 +100,14 @@ export async function makeGalley(d: GalleyData): Promise<File> {
     ctx.lineWidth = 3;
     ctx.strokeRect(lx - 48, M + 42, 34, 34);
     lx -= 100;
+  }
+  // kleines Logo links neben der Legende, wenn der Törnname Platz lässt
+  {
+    ctx.font = f(800, 66);
+    const titleEnd = M + Math.min(ctx.measureText(d.toernName).width, W - 2 * M - 900);
+    const lw = 150;
+    const x = lx + 100 - 48 - 40 - lw;
+    if (x > titleEnd + 30) drawLogo(ctx, false, x, M - 24, lw);
   }
 
   // faire Verteilung als Kasten
@@ -267,11 +277,15 @@ export async function makeGalley(d: GalleyData): Promise<File> {
   // Fuß
   ctx.textBaseline = 'top';
   ctx.fillStyle = GREY;
-  ctx.font = f(500, 28);
-  ctx.fillText(t.tip, M, H - 110, W - 2 * M - 400);
+  ctx.font = f(400, 24);
+  const own = ownerLine(t.foot);
+  const ow = Math.min(ctx.measureText(own).width, 1000);
   ctx.textAlign = 'right';
-  ctx.fillText(t.foot, W - M, H - 110);
+  ctx.fillText(own, W - M, H - 108, 1000);
   ctx.textAlign = 'left';
+  const fl = drawLogo(ctx, false, W - M - ow - 76, H - 120, 60) ? 76 : 0;
+  ctx.font = f(500, 26);
+  ctx.fillText(t.tip, M, H - 110, W - 2 * M - ow - fl - 40);
 
   const blob = await canvasesToPdf([c], `${t.head} – ${d.toernName}`, 0.9);
   return new File([blob], `${d.fileBase}.pdf`, { type: 'application/pdf' });
