@@ -437,6 +437,29 @@
             <button id="brief-share" class="btn btn-primary small" type="button">📤 Teilen</button>
             <button id="brief-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
           </div>
+          <section class="so-sec" id="so-sec">
+            <h3>✍️ Einweisung bestätigen</h3>
+            <p class="hint">Nach der Sicherheitseinweisung am ersten Tag unterschreibt jede Person auf deinem Handy. Datum und Uhrzeit trägt die App selbst ein.</p>
+            <label class="field">Einweisung am<input id="so-at" type="datetime-local" /></label>
+            <label class="field">Ort<input id="so-place" type="text" maxlength="60" placeholder="z. B. Marina Kaštela" /></label>
+            <details class="so-topics" id="so-topics">
+              <summary><span id="so-topics-sum">✓ Punkte</span><span class="so-edit">ändern</span></summary>
+              <div id="so-topic-list" class="so-topic-list"></div>
+              <p id="so-lock" class="hint" hidden>Nach der ersten Unterschrift stehen die Punkte fest. Zum Ändern unten alle Unterschriften löschen.</p>
+            </details>
+            <div class="so-prog"><i id="so-bar"></i></div>
+            <p id="so-count" class="hint so-count"></p>
+            <div id="so-list"></div>
+            <p id="so-empty" class="hint" hidden>Trag zuerst die Crew ein (Crew → Crew-Liste oben).</p>
+            <button id="so-pdf-btn" class="btn btn-secondary" type="button">📄 Bestätigung als PDF</button>
+            <p id="so-status" class="hint" hidden></p>
+            <div id="so-pdf" class="lang-row" hidden>
+              <button id="so-share" class="btn btn-primary small" type="button">📤 Teilen</button>
+              <button id="so-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
+            </div>
+            <p class="hint">🔒 Unterschriften bleiben auf diesem Handy und sind in der Törn-Sicherung. Das PDF hat die Sprache von oben.</p>
+            <button id="so-reset" class="btn btn-secondary small" type="button" hidden>🗑 Alle Unterschriften löschen</button>
+          </section>
         </details>
         <details class="panel" id="gal-box">
           <summary>🍳 Kombüsenplan</summary>
@@ -639,6 +662,28 @@
       <button type="button" data-tab="crew"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c3 0 5 2 5 5"/></svg></span>Crew</button>
       <button type="button" data-tab="mehr"><span class="pill"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>Mehr</button>
     </nav>
+    <div id="so-sign" class="so-sign" hidden role="dialog" aria-modal="true">
+      <div class="so-sign-top">
+        <button id="so-cancel" class="so-cancel" type="button">‹ Abbrechen</button>
+        <div class="so-chips" id="so-chips">
+          <button type="button" data-lang="de">DE</button><button type="button" data-lang="pl">PL</button><button type="button" data-lang="en">EN</button>
+        </div>
+      </div>
+      <div class="so-who" id="so-who"></div>
+      <div class="so-meta" id="so-meta"></div>
+      <ul class="so-ul" id="so-ul"></ul>
+      <p class="so-stmt" id="so-stmt"></p>
+      <div class="so-pad">
+        <canvas id="so-canvas" width="900" height="340"></canvas>
+        <div class="so-base"></div>
+        <span class="so-lbl" id="so-lbl"></span>
+      </div>
+      <div class="so-btns">
+        <button id="so-clear" class="btn so-clear" type="button">Löschen</button>
+        <button id="so-ok" class="btn btn-primary" type="button" disabled>✓ Unterschreiben</button>
+      </div>
+      <input id="so-file" type="file" accept="image/*" hidden />
+    </div>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

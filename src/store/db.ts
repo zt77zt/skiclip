@@ -6,6 +6,7 @@ import type { Weather } from '../weather';
 import type { DayLog, EngineToern } from '../logbook/dayLog';
 import type { MapStyle } from '../render/routeCard';
 import type { CrewMember } from '../render/crewCard';
+import type { Signoff } from '../briefing/signoff';
 import type { Anchorage } from '../anchor/anchorage';
 
 /** Gespeicherter Tagesfilm. Das Video liegt als Blob in IndexedDB (auf dem Gerät, nicht im Arbeitsspeicher). */
@@ -52,6 +53,8 @@ export interface Toern {
   crew?: CrewMember[];
   /** Motorstunden-Zähler bei Übernahme und Rückgabe der Yacht */
   engine?: EngineToern;
+  /** Bestätigung der Sicherheitseinweisung mit Unterschriften der Crew (nur auf dem Handy) */
+  signoff?: Signoff;
 }
 
 const DB_NAME = 'toernclip';

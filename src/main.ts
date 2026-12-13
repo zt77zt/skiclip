@@ -18,6 +18,7 @@ import { DRAW_SEC, mapStyleOf, prepareRouteMap, rememberMapStyle, ROUTE_SEC, typ
 import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { MilesPanel } from './ui/milesPanel';
 import { BriefPanel } from './ui/briefPanel';
+import { SignoffPanel } from './ui/signoffPanel';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
 import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
@@ -1228,11 +1229,13 @@ const certPanel = new CertPanel(
   (b) => setBusy(b),
   () => busy,
 );
+let signoffPanel: SignoffPanel | undefined;
 const crewPanel = new CrewPanel(
   (crew) => {
     certPanel.setCrew(crew);
     galleyPanel.refresh();
     crewListPanel.refresh();
+    signoffPanel?.refresh();
   },
   {
     skipperNames: () => [skipper.fullName, skipper.name],
@@ -1266,6 +1269,18 @@ const briefPanel = new BriefPanel({
   },
   ownLists: () => ({ packing: listLines(skipper.packList), rules: listLines(skipper.boardRules) }),
 });
+signoffPanel = new SignoffPanel({
+  toern: () => toernPanel.currentToern(),
+  crew: () => crewPanel.members(),
+  lang: () => ($<HTMLSelectElement>('brief-lang').value as Lang) || currentLangs().primary,
+  skipper: () => ({ full: skipper.fullName.trim() || skipper.name.trim() || 'Skipper', licence: skipper.licence.trim(), signature: skipper.signature }),
+  yacht: () => toernPanel.currentToern()?.yacht ?? null,
+  place: () => {
+    const first = [...toernPanel.days()].sort((a, b) => a.date.localeCompare(b.date))[0];
+    return first?.start.trim() || dayFields.start.value.trim();
+  },
+});
+$<HTMLDetailsElement>('brief-box').addEventListener('toggle', () => signoffPanel?.refresh());
 const crewToggle = $<HTMLInputElement>('crew-toggle');
 crewToggle.checked = localStorage.getItem('toernclip.crewCredits') !== '0';
 crewToggle.addEventListener('change', () => localStorage.setItem('toernclip.crewCredits', crewToggle.checked ? '1' : '0'));
@@ -1277,6 +1292,7 @@ toernPanel.onCurrent = (t) => {
   galleyPanel.refresh();
   crewListPanel.refresh();
   briefPanel.refresh();
+  signoffPanel?.refresh();
   aiPanel?.refresh();
   aiToernPanel?.refresh();
   logPanel.refresh();
