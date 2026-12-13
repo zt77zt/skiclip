@@ -1,8 +1,11 @@
-/** Ein Punkt der Route: Länge, Breite (Grad), Zeit in ms seit 1970 oder null. */
+import { computeSkiStats, dropOutliers, smoothEle, sumSkiStats, type SkiStats } from './skiStats';
+
+/** Ein Punkt der Route: Länge, Breite (Grad), Zeit in ms seit 1970 oder null, Höhe in m oder null. */
 export interface GeoPoint {
   lon: number;
   lat: number;
   t: number | null;
+  ele: number | null;
 }
 
 /** Ein Tag aus der GPX-Datei (bei Archivdateien gibt es mehrere). */
@@ -16,89 +19,43 @@ export interface RouteData {
   date: string;
   /** Ausgedünnte Punkte [lon, lat]. */
   points: [number, number][];
-  /** Gesegelte Strecke in Seemeilen. */
-  distanceNm: number;
+  /** Geglättete Höhe in m pro Punkt (parallel zu points); fehlt ohne Höhe in der GPX. */
+  ele?: number[];
+  /** Strecke in km (mit Lift). */
+  distanceKm: number;
   /** Dauer von erstem bis letztem Punkt in Sekunden, oder null ohne Zeiten. */
   durationSec: number | null;
-  /** Davon zwischen Sonnenuntergang und Sonnenaufgang (Sekunden). Fehlt bei älteren Tagen. */
-  nightSec?: number | null;
-  /** Fahrzeit ohne Liegezeiten (Sekunden mit mehr als 1 kn). Fehlt bei älteren Tagen. */
-  movingSec?: number | null;
-  /** Höchstgeschwindigkeit in Knoten (über 15 s gemittelt, gegen GPS-Ausreißer). Fehlt bei älteren Tagen. */
-  maxKn?: number | null;
-  /** Zeit des ersten Punkts (ms) und Sekunden ab dort pro Punkt; fehlt ohne Zeiten und bei älteren Tagen. */
+  /** Ski-Auswertung: Abfahrten, Höhenmeter, Höchsttempo, Zeit auf Ski. Fehlt bei älteren Tagen. */
+  ski?: SkiStats;
+  /** Zeit des ersten Punkts (ms) und Sekunden ab dort pro Punkt; fehlt ohne Zeiten. */
   startMs?: number;
   tSec?: number[];
 }
 
-/** Durchschnitt über die Fahrzeit (Liegezeiten nicht mitgezählt), in Knoten. */
-export function avgKn(r: RouteData): number | null {
-  return r.movingSec && r.movingSec > 60 ? r.distanceNm / (r.movingSec / 3600) : null;
-}
-
-/** Sonnenhöhe in Grad (vereinfachte Formel, auf etwa 1° genau). */
-export function sunAltitude(ms: number, lat: number, lon: number): number {
-  const rad = Math.PI / 180;
-  const d = ms / 86400000 + 2440587.5 - 2451545.0;
-  const g = (357.529 + 0.98560028 * d) * rad;
-  const q = 280.459 + 0.98564736 * d;
-  const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
-  const e = (23.439 - 0.00000036 * d) * rad;
-  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
-  const dec = Math.asin(Math.sin(e) * Math.sin(L));
-  const gmst = (18.697374558 + 24.06570982441908 * d) * 15;
-  const ha = (gmst + lon) * rad - ra;
-  return Math.asin(Math.sin(lat * rad) * Math.sin(dec) + Math.cos(lat * rad) * Math.cos(dec) * Math.cos(ha)) / rad;
-}
-
-/** Sekunden zwischen Sonnenuntergang und -aufgang (Sonne unter -0,833°), in Schritten von höchstens einer Minute. */
-function nightSeconds(points: GeoPoint[]): number | null {
-  const timed = points.filter((p) => p.t !== null);
-  if (timed.length < 2) return null;
-  let night = 0;
-  let last = timed[0];
-  for (let i = 1; i < timed.length; i++) {
-    const p = timed[i];
-    const dt = (p.t! - last.t!) / 1000;
-    if (dt < 60 && i < timed.length - 1) continue;
-    // Lücken über 30 min (Gerät aus, vor Anker) zählen nicht als Fahrt
-    if (dt <= 1800) {
-      const mid = last.t! + (p.t! - last.t!) / 2;
-      if (sunAltitude(mid, (last.lat + p.lat) / 2, (last.lon + p.lon) / 2) < -0.833) night += dt;
-    }
-    last = p;
-  }
-  return night;
-}
-
 /**
- * Fahrzeit (Abschnitte ab 30 s, schneller als 1 kn) und Höchstgeschwindigkeit (Abschnitte ab 15 s),
- * damit GPS-Zittern im Hafen weder als Fahrt noch als Spitze zählt.
+ * Routen aus Schritt 1 (gespeichert noch in Seemeilen und Knoten) auf km umstellen.
+ * Ändert das Objekt und gibt es zurück; neue Routen bleiben unverändert.
  */
-function speedStats(points: GeoPoint[]): { movingSec: number | null; maxKn: number | null } {
-  const timed = points.filter((p) => p.t !== null);
-  if (timed.length < 2) return { movingSec: null, maxKn: null };
-  /** Geht die Punkte in Abschnitten von mindestens minSec durch (Lücken über 30 min zählen nicht). */
-  const walk = (minSec: number, f: (kn: number, dt: number) => void) => {
-    let last = timed[0];
-    for (let i = 1; i < timed.length; i++) {
-      const p = timed[i];
-      const dt = (p.t! - last.t!) / 1000;
-      if (dt < minSec && i < timed.length - 1) continue;
-      if (dt > 0 && dt <= 1800) f(distanceM(last, p) / NM / (dt / 3600), dt);
-      last = p;
+export function normalizeRoute<R extends RouteData | null | undefined>(r: R): R {
+  if (!r) return r;
+  const old = r as unknown as { distanceNm?: number; maxKn?: number | null; nightSec?: unknown; movingSec?: unknown };
+  if (typeof r.distanceKm !== 'number' && typeof old.distanceNm === 'number') {
+    r.distanceKm = old.distanceNm * 1.852;
+    delete old.distanceNm;
+  }
+  if (old.maxKn !== undefined) {
+    if (!r.ski && old.maxKn != null) {
+      r.ski = {
+        descentM: 0, ascentM: 0, runs: 0, runKm: 0, runSec: 0, runSpans: [],
+        maxKmh: Math.round(old.maxKn * 1.852 * 10) / 10, skiSec: null, eleMin: null, eleMax: null,
+      };
     }
-  };
-  let moving = 0;
-  walk(30, (kn, dt) => {
-    if (kn > 1) moving += dt;
-  });
-  let max = 0;
-  // über 70 kn (ca. 130 km/h) ist auch auf Ski ein Messfehler
-  walk(15, (kn, dt) => {
-    if (kn < 70 && dt >= 10) max = Math.max(max, kn);
-  });
-  return { movingSec: moving, maxKn: max > 0 ? max : null };
+    delete old.maxKn;
+  }
+  delete old.nightSec;
+  delete old.movingSec;
+  if (typeof r.distanceKm !== 'number') r.distanceKm = 0;
+  return r;
 }
 
 function localDate(ms: number): string {
@@ -108,7 +65,7 @@ function localDate(ms: number): string {
 
 /**
  * Liest eine GPX-Datei (Tracks, ersatzweise Routen) und teilt die Punkte nach lokalem Datum auf.
- * Navionics-Archivexporte können mehrere Tage enthalten.
+ * Exporte mancher Apps können mehrere Tage enthalten.
  */
 export function parseGpx(xml: string): GpxDay[] {
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
@@ -124,7 +81,9 @@ export function parseGpx(xml: string): GpxDay[] {
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || (lat === 0 && lon === 0)) continue;
     const timeEl = n.getElementsByTagName('time')[0];
     const t = timeEl ? Date.parse(timeEl.textContent ?? '') : NaN;
-    pts.push({ lat, lon, t: Number.isFinite(t) ? t : null });
+    const eleEl = n.getElementsByTagName('ele')[0];
+    const ele = eleEl && eleEl.textContent?.trim() ? Number(eleEl.textContent) : NaN;
+    pts.push({ lat, lon, t: Number.isFinite(t) ? t : null, ele: Number.isFinite(ele) ? ele : null });
   }
   if (pts.length === 0) throw new Error('Die GPX-Datei enthält keine gültigen Koordinaten.');
 
@@ -145,7 +104,6 @@ export function parseGpx(xml: string): GpxDay[] {
 }
 
 const EARTH_R = 6371008.8; // m
-const NM = 1852; // m
 
 export function distanceM(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
   const toRad = Math.PI / 180;
@@ -203,10 +161,16 @@ function simplify(points: GeoPoint[], tolM: number): GeoPoint[] {
   return points.filter((_, i) => keep[i]);
 }
 
-/** Baut die Route eines Tages: Strecke, Dauer und ausgedünnte Punkte für die Darstellung. */
+/** Baut die Route eines Tages: Strecke, Dauer, Ski-Auswertung und ausgedünnte Punkte für die Darstellung. */
 export function buildRoute(day: GpxDay): RouteData {
-  // Strecke auf leicht ausgedünnten Punkten messen (sonst zählt das GPS-Zittern im Hafen mit).
-  const measured = thin(day.points, 10);
+  // GPS-Sprünge raus, Höhe glätten
+  const clean = dropOutliers(day.points);
+  const smooth = smoothEle(clean);
+  const pts: GeoPoint[] = clean.map((p, i) => ({ ...p, ele: smooth[i] }));
+  const ski = computeSkiStats(clean);
+
+  // Strecke auf leicht ausgedünnten Punkten messen (sonst zählt das GPS-Zittern im Stand mit).
+  const measured = thin(pts, 10);
   let dist = 0;
   for (let i = 1; i < measured.length; i++) dist += distanceM(measured[i - 1], measured[i]);
 
@@ -230,60 +194,55 @@ export function buildRoute(day: GpxDay): RouteData {
     shown = simplify(measured, tol);
   }
 
-  const t0 = day.points[0].t;
-  const t1 = day.points[day.points.length - 1].t;
+  const t0 = pts[0].t;
+  const t1 = pts[pts.length - 1].t;
   const timed = t0 !== null && shown.every((p) => p.t !== null);
+  const hasEle = shown.every((p) => p.ele !== null);
   return {
     date: day.date,
     points: shown.map((p) => [Math.round(p.lon * 1e6) / 1e6, Math.round(p.lat * 1e6) / 1e6]),
-    distanceNm: dist / NM,
+    ...(hasEle ? { ele: shown.map((p) => Math.round(p.ele as number)) } : {}),
+    distanceKm: Math.round(dist) / 1000,
     durationSec: t0 !== null && t1 !== null ? Math.max(0, (t1 - t0) / 1000) : null,
-    nightSec: nightSeconds(day.points),
-    ...speedStats(day.points),
+    ski,
     ...(timed ? { startMs: t0, tSec: shown.map((p) => Math.round(((p.t as number) - t0) / 1000)) } : {}),
   };
 }
 
-/** Fügt die Routen mehrerer Tage chronologisch zusammen (für die Gesamtroute). */
+/** Fügt die Routen mehrerer Tage chronologisch zusammen (für die Gesamtroute) und summiert die Ski-Zahlen. */
 export function mergeRoutes(routes: RouteData[]): { route: RouteData; dayEnds: number[] } {
   const points: [number, number][] = [];
   const dayEnds: number[] = [];
   let dist = 0;
   let dur = 0;
   let hasDur = false;
-  let moving = 0;
-  let max = 0;
-  let allSpeeds = true;
+  const skis: SkiStats[] = [];
   for (const r of routes) {
     if (r.points.length < 2) continue;
     points.push(...r.points);
     dayEnds.push(points.length - 1);
-    dist += r.distanceNm;
+    dist += r.distanceKm;
     if (r.durationSec !== null) {
       dur += r.durationSec;
       hasDur = true;
     }
-    // Durchschnitt nur, wenn jeder Tag eine Fahrzeit hat, sonst wäre er verfälscht
-    if (r.movingSec == null) allSpeeds = false;
-    else moving += r.movingSec;
-    if (r.maxKn != null) max = Math.max(max, r.maxKn);
+    if (r.ski) skis.push(r.ski);
   }
   return {
     route: {
       date: routes[0]?.date ?? '',
       points,
-      distanceNm: dist,
+      distanceKm: dist,
       durationSec: hasDur ? dur : null,
-      movingSec: allSpeeds ? moving : null,
-      maxKn: max > 0 ? max : null,
+      ...(skis.length ? { ski: sumSkiStats(skis) } : {}),
     },
     dayEnds,
   };
 }
 
-/** Strecke für die Oberfläche in Kilometern (intern bis Schritt 2 noch Seemeilen). */
-export function formatNm(nm: number): string {
-  return `${(nm * 1.852).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
+/** Strecke für die Oberfläche: „32,7 km“ */
+export function formatKm(km: number): string {
+  return `${km.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} km`;
 }
 
 export function formatDurationHm(sec: number): string {

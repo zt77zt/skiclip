@@ -1,5 +1,5 @@
 import { VIDEO } from '../config';
-import { avgKn, formatDurationHm, type RouteData } from '../route/gpx';
+import type { RouteData } from '../route/gpx';
 import { FilmText } from '../i18n';
 import { drawSkierSide, drawSkierTop, type SkierView } from './skier';
 import { placesInBox } from '../route/places';
@@ -311,16 +311,17 @@ function drawGraticule(ctx: CanvasRenderingContext2D, p: Prepared, minLon: numbe
   ctx.restore();
 }
 
-/** Maßstab in Seemeilen links unten über den Zahlen. */
+/** Maßstab in km links unten über den Zahlen. */
 function drawScale(ctx: CanvasRenderingContext2D, p: Prepared, ft: FilmText, color: string): void {
   const a = p.unproject(VIDEO.width / 2, 900);
   const q1 = p.project(a.lon, a.lat);
-  const q2 = p.project(a.lon, a.lat + 1 / 60);
-  const pxPerNm = Math.abs(q2.y - q1.y);
-  if (!(pxPerNm > 0)) return;
-  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
-  const nm = nice.find((n) => n * pxPerNm >= 140) ?? 100;
-  const len = nm * pxPerNm;
+  // 1 km nach Norden
+  const q2 = p.project(a.lon, a.lat + 1 / 111.195);
+  const pxPerKm = Math.abs(q2.y - q1.y);
+  if (!(pxPerKm > 0)) return;
+  const nice = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200];
+  const km = nice.find((n) => n * pxPerKm >= 140) ?? 200;
+  const len = km * pxPerKm;
   if (len > 420) return;
   const x = 70;
   const y = 1452;
@@ -333,8 +334,27 @@ function drawScale(ctx: CanvasRenderingContext2D, p: Prepared, ft: FilmText, col
   ctx.font = font(600, 26);
   ctx.textBaseline = 'bottom';
   ctx.textAlign = 'left';
-  ctx.fillText(ft.nm(nm).replace(/[,.]0 /, ' '), x, y - 6);
+  ctx.fillText(km < 1 ? `${Math.round(km * 1000)} m` : `${ft.num(km)} km`, x, y - 6);
   ctx.restore();
+}
+
+/** Tageszahlen unter der großen Kilometerzahl: Wert und Beschriftung, nur was vorhanden ist. */
+export function skiTiles(route: RouteData, ft: FilmText): [string, string][] {
+  const s = route.ski;
+  const out: [string, string][] = [];
+  if (!s) {
+    if (route.durationSec) out.push([ft.hours(route.durationSec), ft.short('onSkis')]);
+    return out;
+  }
+  // Höhenmeter und Abfahrten nur mit Höhe in der GPX
+  if (s.eleMax !== null) {
+    out.push([`${ft.num(s.descentM)} m`, ft.short('vertical')]);
+    out.push([ft.num(s.runs), ft.short('runs', s.runs)]);
+  }
+  if (s.maxKmh) out.push([ft.kmh(s.maxKmh), ft.short('topSpeed')]);
+  const sec = s.skiSec ?? route.durationSec;
+  if (sec) out.push([ft.hours(sec), ft.short('onSkis')]);
+  return out;
 }
 
 /** Kleine Kompassrose rechts oben. */
@@ -376,7 +396,7 @@ export interface RouteCardOptions {
   headline?: string;
   startLabel?: string;
   endLabel?: string;
-  /** Zeile(n) unter den Seemeilen, z. B. "12 Tage auf See" (zweisprachig zwei Zeilen) */
+  /** Zeile unter den Kilometern, z. B. "6 Skitage" (zweisprachig: erste Sprache) */
   statsSub?: string[];
   /** Punktindizes, an denen ein Tag endet (kleine Markierungen) */
   dayEnds?: number[];
@@ -676,30 +696,43 @@ export function drawRouteCard(
     ctx.restore();
   }
 
-  // Zahlen unten
+  // Zahlen unten: große Kilometerzahl (auf der Piste, sonst gesamt), darunter die Ski-Kacheln
   const stats = smooth((local - DRAW_START - drawSec * 0.6) / 0.6);
   if (stats > 0) {
     ctx.save();
     ctx.globalAlpha = base * stats;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
+    const y = 1530 + (1 - stats) * 20;
+    const slopes = route.ski && route.ski.runs > 0 ? route.ski.runKm : null;
     ctx.font = font(800, 96);
     ctx.fillStyle = '#ffffff';
-    const y = 1540 + (1 - stats) * 20;
-    ctx.fillText(ft.nm(route.distanceNm), W / 2, y);
-    const sub = opts.statsSub ?? (route.durationSec ? ft.t('underway', formatDurationHm(route.durationSec)) : []);
-    sub.forEach((line, i) => {
-      ctx.font = i ? 'italic ' + font(400, 38) : font(500, 44);
+    ctx.fillText(ft.km(slopes ?? route.distanceKm), W / 2, y);
+    const sub = [
+      ...(slopes !== null ? [ft.short('onSlopes')] : []),
+      ...(opts.statsSub?.length ? [opts.statsSub[0]] : []),
+    ].join('  ·  ');
+    if (sub) {
+      ctx.font = font(500, 40);
       ctx.fillStyle = MUTED;
-      ctx.fillText(line, W / 2, y + 116 + i * 56);
-    });
-    const speeds = ft.speeds(avgKn(route), route.maxKn ?? null);
-    if (speeds) {
-      ctx.font = font(600, 44);
-      ctx.fillStyle = ACCENT;
-      ctx.fillText(speeds, W / 2, y + 116 + sub.length * 56 + 12);
+      ctx.fillText(sub, W / 2, y + 108, W - 120);
+    }
+    const tiles = skiTiles(route, ft);
+    if (tiles.length) {
+      const colW = Math.min(260, (W - 80) / tiles.length);
+      const x0 = W / 2 - (colW * (tiles.length - 1)) / 2;
+      const ty = y + 186 + (1 - stats) * 16;
+      tiles.forEach(([v, l], i) => {
+        const x = x0 + i * colW;
+        ctx.globalAlpha = base * smooth((local - DRAW_START - drawSec * 0.6 - 0.15 * i) / 0.5);
+        ctx.font = font(700, 54);
+        ctx.fillStyle = v.endsWith('km/h') ? ACCENT : '#ffffff';
+        ctx.fillText(v, x, ty, colW - 16);
+        ctx.font = font(500, 30);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(l, x, ty + 66, colW - 12);
+      });
     }
     ctx.restore();
   }
-
 }

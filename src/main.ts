@@ -18,7 +18,7 @@ import { readPhotoMeta, type PhotoMeta } from './media/exif';
 import { clearInbox, dropFromInbox, isGpxFile, readInbox } from './share-inbox';
 import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceReason, placePhoto, routeExtraSec, type PhotoPlace } from './route/photoPlace';
 import { nearestPlace } from './route/places';
-import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
+import { formatKm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, loadOwner, saveOwner, type OwnerSettings } from './owner';
 import { archiveToernVideos, listDays, requestPersistence, saveDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
@@ -919,7 +919,7 @@ async function renderToern(preview = false): Promise<void> {
     );
     resultKind = preview ? { kind: 'preview', of: 'toern' } : { kind: 'toern', name: toern.name, langs: ft.langs };
     const safe = toern.name.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'urlaub';
-    const total = routes.length ? formatNm(routes.reduce((n, r) => n + r.distanceNm, 0)) : '';
+    const total = routes.length ? formatKm(routes.reduce((n, r) => n + r.distanceKm, 0)) : '';
     showResult(
       res.blob,
       `skiclip-${safe}${preview ? '-vorschau' : ''}.mp4`,

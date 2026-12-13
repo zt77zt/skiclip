@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Ski Tracker: Piste Pole" xmlns="http://www.topografix.com/GPX/1/1">
+<trk><name>Skitag 2026-12-13</name>
+<trkseg>
+<trkpt lat="50.7727663" lon="7.7630858"><ele>225.3</ele><time>2026-12-13T18:52:27.885Z</time></trkpt>
+<trkpt lat="50.7727655" lon="7.7630881"><ele>225.2</ele><time>2026-12-13T18:52:29.007Z</time></trkpt>
+<trkpt lat="50.7727652" lon="7.7630874"><ele>225.4</ele><time>2026-12-13T18:52:30.008Z</time></trkpt>
+<trkpt lat="50.7727651" lon="7.7630852"><ele>225.7</ele><time>2026-12-13T18:52:31.007Z</time></trkpt>
+<trkpt lat="50.7727652" lon="7.7630837"><ele>225.5</ele><time>2026-12-13T18:52:32.007Z</time></trkpt>
+<trkpt lat="50.7727655" lon="7.7630820"><ele>225.9</ele><time>2026-12-13T18:52:33.007Z</time></trkpt>
+<trkpt lat="50.7727657" lon="7.7630817"><ele>225.8</ele><time>2026-12-13T18:52:34.007Z</time></trkpt>
+<trkpt lat="50.7727673" lon="7.7630815"><ele>224.7</ele><time>2026-12-13T18:52:35.158Z</time></trkpt>
+<trkpt lat="50.7727675" lon="7.7630757"><ele>225.3</ele><time>2026-12-13T18:52:37.007Z</time></trkpt>
+<trkpt lat="50.7727680" lon="7.7630731"><ele>225.4</ele><time>2026-12-13T18:52:38.007Z</time></trkpt>
+<trkpt lat="50.7727682" lon="7.7630715"><ele>225.4</ele><time>2026-12-13T18:52:39.007Z</time></trkpt>
+<trkpt lat="50.7727686" lon="7.7630704"><ele>225.5</ele><time>2026-12-13T18:52:39.948Z</time></trkpt>
+<trkpt lat="50.7727678" lon="7.7630658"><ele>225.5</ele><time>2026-12-13T18:52:41.007Z</time></trkpt>
+<trkpt lat="50.7727670" lon="7.7630615"><ele>225.7</ele><time>2026-12-13T18:52:42.007Z</time></trkpt>
+<trkpt lat="50.7727653" lon="7.7630547"><ele>225.6</ele><time>2026-12-13T18:52:43.007Z</time></trkpt>
+<trkpt lat="50.7727639" lon="7.7630491"><ele>225.6</ele><time>2026-12-13T18:52:44.007Z</time></trkpt>
+</trkseg>
+</trk>
+</gpx>

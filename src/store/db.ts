@@ -1,4 +1,4 @@
-import type { RouteData } from '../route/gpx';
+import { normalizeRoute, type RouteData } from '../route/gpx';
 import type { FilmLangs } from '../i18n';
 import type { MapStyle } from '../render/routeCard';
 
@@ -75,7 +75,7 @@ function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore) 
 
 /** Alle Tage aller Urlaube (ohne Videos zu laden, die bleiben Blobs auf dem Gerät). */
 export async function listAllDays(): Promise<DayFilm[]> {
-  return tx<DayFilm[]>('days', 'readonly', (s) => s.getAll());
+  return (await tx<DayFilm[]>('days', 'readonly', (s) => s.getAll())).map(normalizeDay);
 }
 
 /** Filme eines Urlaubs auslagern: nur die Videos löschen, Tage mit Route und Texten bleiben. Gibt die frei gewordenen Bytes zurück. */
@@ -87,6 +87,12 @@ export async function archiveToernVideos(toernId: string): Promise<number> {
     await tx('days', 'readwrite', (s) => s.put({ ...d, video: new Blob([], { type: 'video/mp4' }), archived: true }));
   }
   return freed;
+}
+
+/** Tage aus Schritt 1 (Route noch in Seemeilen) beim Lesen auf km umstellen. */
+function normalizeDay(d: DayFilm): DayFilm {
+  normalizeRoute(d.route);
+  return d;
 }
 
 const uid = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -122,7 +128,7 @@ export async function deleteToern(id: string): Promise<void> {
 
 /** Tage eines Urlaubs, chronologisch. */
 export async function listDays(toernId: string): Promise<DayFilm[]> {
-  const all = await tx<DayFilm[]>('days', 'readonly', (s) => s.index('toernId').getAll(toernId));
+  const all = (await tx<DayFilm[]>('days', 'readonly', (s) => s.index('toernId').getAll(toernId))).map(normalizeDay);
   return all.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
 }
 
