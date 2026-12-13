@@ -23,7 +23,7 @@ import { gpxSpan, manualMeta, MAP_PHOTOS_KEY, mapPhotosOn, metaHm, photoPlaceRea
 import { nearestPlace } from './route/places';
 import { formatNm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, listLines, loadSkipper, saveSkipper, type SkipperSettings } from './skipper';
-import { listDays, listToerns, requestPersistence, saveDay, type DayFilm } from './store/db';
+import { listDays, listToerns, requestPersistence, saveDay, updateDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
 import { SignaturePad } from './ui/signaturePad';
 import { CertPanel } from './ui/certPanel';
@@ -32,8 +32,10 @@ import { CrewListPanel } from './ui/crewListPanel';
 import { hasWeather, SKIES, dirLabel, type Weather, type WxSample } from './weather';
 import { fetchDayWeather, WeatherFetchError } from './weatherFetch';
 import { initNav, placeResult } from './ui/nav';
+import { LogbookPanel, LogPanel } from './ui/logPanel';
+import { hasLog } from './logbook/dayLog';
 import { GalleyPanel } from './ui/galleyPanel';
-import { exportToern, importToern } from './store/backup';
+import { exportToern, importToern, safeName } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
 import { putToern, renameToern } from './store/db';
 import type { BoatKind } from './render/boat';
@@ -455,6 +457,22 @@ let abort: AbortController | null = null;
 
 // Tagesangaben: bleiben bis zum nächsten Öffnen erhalten (nur lokal auf dem Gerät).
 const DAY_KEY = 'toernclip.day';
+const logPanel = new LogPanel(() => {
+  localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
+  syncSavedLog();
+});
+let logSyncTimer = 0;
+/** Ist der Tag schon im Törn gespeichert, Logbuch-Angaben dort nachtragen (Film bleibt). */
+function syncSavedLog(): void {
+  clearTimeout(logSyncTimer);
+  logSyncTimer = window.setTimeout(() => {
+    const saved = toernPanel.days().find((d) => d.date === dayFields.date.value);
+    if (!saved) return;
+    const log = logPanel.read();
+    saved.log = hasLog(log) ? log : undefined;
+    void updateDay(saved);
+  }, 700);
+}
 
 function todayIso(): string {
   const d = new Date();
@@ -469,6 +487,7 @@ function readDay(): DayInfo {
     bay: dayFields.bay.value,
     dayText: dayFields.dayText.value,
     weather: readWeather(),
+    log: logPanel.read(),
   };
 }
 
@@ -485,6 +504,7 @@ function readDay(): DayInfo {
   dayFields.bay.value = saved.bay ?? '';
   dayFields.dayText.value = saved.dayText ?? '';
   setWeather(saved.weather);
+  logPanel.set(saved.log);
 })();
 
 for (const el of [...Object.values(dayFields), ...Object.values(weatherFields)]) {
@@ -904,12 +924,14 @@ function startNewDay(): void {
   items = [];
   void clearInbox();
   shareNote.hidden = true;
+  const oldDate = dayFields.date.value;
   dayFields.date.value = nextIso(dayFields.date.value);
   dayFields.start.value = '';
   dayFields.dest.value = '';
   dayFields.bay.value = '';
   dayFields.dayText.value = '';
   setWeather(undefined);
+  logPanel.nextDay(oldDate);
   localStorage.setItem(DAY_KEY, JSON.stringify(readDay()));
   routePanel.clear();
   aiPanel?.reset();
@@ -949,6 +971,8 @@ saveBtn.addEventListener('click', async () => {
       captions: items.map((it) => it.caption.trim()),
       keywords: (localStorage.getItem('toernclip.ai.keywords') ?? '').trim(),
       weather: hasWeather(rk.day.weather) ? rk.day.weather : undefined,
+      // aktuelle Angaben nehmen, auch wenn sie nach dem Erstellen des Films eingetragen wurden
+      log: hasLog(logPanel.read()) ? logPanel.read() : undefined,
     });
     saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Zu finden unten im Bereich „Törn“.`;
     resultSaved = true;
@@ -1205,8 +1229,44 @@ toernPanel.onCurrent = (t) => {
   briefPanel.refresh();
   aiPanel?.refresh();
   aiToernPanel?.refresh();
+  logPanel.refresh();
+  logbookPanel.refresh();
 };
 showLangs();
+logPanel.attach({
+  toern: () => toernPanel.currentToern(),
+  days: () => toernPanel.days(),
+  date: () => dayFields.date.value,
+});
+dayFields.date.addEventListener('change', () => logPanel.refresh());
+const logbookPanel = new LogbookPanel(
+  {
+    toern: () => toernPanel.currentToern(),
+    days: () => toernPanel.days(),
+    date: () => dayFields.date.value,
+    defaultLang: () => currentLangs().primary,
+    make: async (lang, engine) => {
+      const t = toernPanel.currentToern();
+      if (!t) throw new Error('Kein Törn gewählt.');
+      const { makeLogbook } = await import('./certificate/logbook');
+      const base = { de: 'Toernlogbuch', pl: 'Dziennik-rejsu', en: 'Logbook' }[lang];
+      return makeLogbook({
+        lang,
+        toernName: t.name,
+        days: toernPanel.days(),
+        yacht: t.yacht ?? null,
+        skipper: skipper.fullName.trim() || skipper.name.trim() || 'Skipper',
+        crew: (t.crew ?? []).filter((m) => m.name.trim()),
+        entries: {},
+        boat: t.boat ?? currentBoat(),
+        mapStyle: currentMapStyle(),
+        fileBase: `${base}-${safeName(t.name.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss'))}`,
+        engine,
+      });
+    },
+  },
+  () => logPanel.refresh(),
+);
 
 // ---- Sicherung eines Törns ----
 const backupBtn = $<HTMLButtonElement>('backup-btn');

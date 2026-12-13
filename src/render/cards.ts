@@ -1,3 +1,4 @@
+import type { DayLog } from '../logbook/dayLog';
 import { VIDEO } from '../config';
 import { drawLogo, LOGO_ASPECT } from '../brand/logo';
 import { font, fitText } from './text';
@@ -14,6 +15,8 @@ export interface DayInfo {
   dayText: string;
   /** Wind und Wetter (optional) */
   weather?: Weather;
+  /** Logbuch-Pflichtangaben (optional) */
+  log?: DayLog;
 }
 
 const ACCENT = '#ffb547';

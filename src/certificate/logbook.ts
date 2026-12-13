@@ -4,6 +4,7 @@
  */
 import { drawLogo, drawPdfFooter, ownerLine, preloadLogos } from '../brand/logo';
 import { SKIES, dirLabel, weatherLine, type WxSample } from '../weather';
+import { engineSeries, fmt, hasLog, LOG_T, logBoxes, logTotals, type EngineToern } from '../logbook/dayLog';
 import { VIDEO } from '../config';
 import { FilmText, type Lang } from '../i18n';
 import type { BoatKind } from '../render/boat';
@@ -26,6 +27,8 @@ export interface LogbookData {
   boat: BoatKind | null;
   mapStyle?: MapStyle;
   fileBase: string;
+  /** Motorstunden bei Übernahme/Rückgabe der Yacht */
+  engine?: EngineToern;
 }
 
 const T = {
@@ -149,6 +152,34 @@ function factBoxes(ctx: CanvasRenderingContext2D, y: number, items: [string, str
   return y + 150;
 }
 
+/** Kästen mit Überschrift, Wert und kleiner Zeile (Logbuch-Technik). */
+function techBoxes(ctx: CanvasRenderingContext2D, y: number, items: [string, string, string][]): number {
+  const gap = 24;
+  const n = items.length;
+  const w = (PW - 2 * M - gap * (n - 1)) / n;
+  items.forEach(([label, value, sub], i) => {
+    const x = M + i * (w + gap);
+    ctx.fillStyle = '#eef3f7';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 150, 18);
+    ctx.fill();
+    ctx.fillStyle = GOLD;
+    ctx.fillRect(x, y + 18, 6, 114);
+    ctx.fillStyle = GREY;
+    ctx.font = f(500, 26);
+    ctx.fillText(label, x + 24, y + 20, w - 40);
+    ctx.fillStyle = NAVY;
+    ctx.font = f(800, 44);
+    ctx.fillText(value, x + 24, y + 56, w - 40);
+    if (sub) {
+      ctx.fillStyle = GREY;
+      ctx.font = f(400, 22);
+      ctx.fillText(sub, x + 24, y + 110, w - 40);
+    }
+  });
+  return y + 150;
+}
+
 /** Höhe der Wettertabelle (0 ohne Messpunkte). */
 function wxTableHeight(samples: WxSample[] | undefined): number {
   return samples?.length ? 56 + 44 + samples.length * 46 + 48 : 0;
@@ -217,6 +248,7 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
     return m ? new Intl.DateTimeFormat(loc, { day: '2-digit', month: '2-digit' }).format(new Date(+m[1], +m[2] - 1, +m[3])) : iso;
   };
   const days = [...d.days].sort((a, b) => a.date.localeCompare(b.date));
+  const series = engineSeries(days.map((x) => x.log), d.engine?.handover ?? null);
   const pages: HTMLCanvasElement[] = [];
   const total = days.length + 1;
 
@@ -274,6 +306,19 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
       [t.under, hm(sec)],
       [t.night, night ? hm(night) : '–'],
     ]) + 36;
+    const tot = logTotals(days.map((x) => x.log), d.engine);
+    if (tot.any) {
+      const lt = LOG_T[d.lang];
+      const nights = Object.entries(tot.berths)
+        .map(([k, n]) => `${n}× ${lt.berthsShort[k]}`)
+        .join(' · ');
+      y = techBoxes(ctx, y - 12, [
+        [lt.engineTotal, tot.engine ? `${fmt(tot.engine, d.lang)} h` : '–', tot.engFrom != null && tot.engTo != null ? `${fmt(tot.engFrom, d.lang)} → ${fmt(tot.engTo, d.lang)}` : ''],
+        [lt.fuelTotal, tot.fuel ? `${fmt(tot.fuel, d.lang, 0)} l` : '–', ''],
+        [lt.waterTotal, tot.water ? `${fmt(tot.water, d.lang, 0)} l` : '–', ''],
+        [lt.nights, nights ? String(Object.values(tot.berths).reduce((a, b) => a + b, 0)) : '–', nights],
+      ]) + 36;
+    }
 
     // Karte links, Etappen rechts
     const mapW = 700;
@@ -362,9 +407,29 @@ export async function makeLogbook(d: LogbookData): Promise<File> {
     const wxH = wxTableHeight(samples);
     if (samples?.length) y = wxTable(ctx, y, samples, t, d.lang) + 20;
 
+    // Logbuch-Pflichtangaben (Motor, Tanks, Batterie, Liegeplatz, Bemerkungen)
+    const log = hasLog(x.log) ? x.log : null;
+    let techH = 0;
+    if (log) {
+      const y0 = y;
+      y = techBoxes(ctx, y, logBoxes(log, d.lang, series[i])) + 24;
+      const notes = log.notes.trim();
+      if (notes) {
+        ctx.font = f(400, 30);
+        ctx.fillStyle = '#1d2b3a';
+        const lines = wrap(ctx, `${LOG_T[d.lang].notes}: ${notes}`, PW - 2 * M).slice(0, 3);
+        for (const line of lines) {
+          ctx.fillText(line, M, y);
+          y += 42;
+        }
+        y += 14;
+      }
+      techH = y - y0;
+    }
+
     // Karte links im Seitenverhältnis des Films, daneben die Momente (Bildunterschriften)
     const mapW = 1000;
-    const mapH = wxH ? Math.max(760, 1180 - wxH - 20) : 1180;
+    const mapH = Math.max(640, 1180 - (wxH ? wxH + 20 : 0) - techH);
     const caps = (x.captions ?? []).filter(Boolean);
     const colX = M + mapW + 44;
     const colW = PW - M - colX;

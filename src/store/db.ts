@@ -3,6 +3,7 @@ import type { FilmLangs } from '../i18n';
 import type { Yacht } from '../certificate/certificate';
 import type { BoatKind } from '../render/boat';
 import type { Weather } from '../weather';
+import type { DayLog, EngineToern } from '../logbook/dayLog';
 import type { MapStyle } from '../render/routeCard';
 import type { CrewMember } from '../render/crewCard';
 
@@ -26,6 +27,8 @@ export interface DayFilm {
   keywords?: string;
   /** Wind und Wetter des Tages */
   weather?: Weather;
+  /** Logbuch-Pflichtangaben (Motor, Tanks, Batterie, Liegeplatz) */
+  log?: DayLog;
 }
 
 export interface Toern {
@@ -42,6 +45,8 @@ export interface Toern {
   mapStyle?: MapStyle;
   /** Crew (ohne Skipper) für Abspann und Meilennachweise */
   crew?: CrewMember[];
+  /** Motorstunden-Zähler bei Übernahme und Rückgabe der Yacht */
+  engine?: EngineToern;
 }
 
 const DB_NAME = 'toernclip';
@@ -122,6 +127,11 @@ export async function saveDay(day: Omit<DayFilm, 'id' | 'createdAt'>): Promise<{
   const rec: DayFilm = { ...day, id: existing?.id ?? uid(), createdAt: Date.now() };
   await tx('days', 'readwrite', (s) => s.put(rec));
   return { replaced: Boolean(existing) };
+}
+
+/** Gespeicherten Tag ändern (z. B. Logbuch-Angaben nachgetragen), Film bleibt. */
+export async function updateDay(day: DayFilm): Promise<void> {
+  await tx('days', 'readwrite', (s) => s.put(day));
 }
 
 export async function deleteDay(id: string): Promise<void> {

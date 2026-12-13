@@ -90,6 +90,38 @@
             <button id="gpx-remove" class="icon-btn" aria-label="Route entfernen">✕</button>
           </div>
         </div>
+        <details class="sub-card" id="log-box">
+          <summary>📓 Logbuch: Motor, Tanks, Batterie <span id="log-count" class="hint"></span></summary>
+          <p class="hint">Für das Törnlogbuch (PDF). Alles freiwillig, bleibt auf dem Handy. Nach dem Speichern des Tagesfilms kannst du hier weiter eintragen, es wird übernommen.</p>
+          <h3 class="sub-head">Motorstunden</h3>
+          <label class="field" id="log-handover-box">Zählerstand bei der Bootsübernahme (einmal pro Törn)<input id="log-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
+          <label class="field">Zählerstand am Abend<input id="log-eng-end" type="text" inputmode="decimal" placeholder="z. B. 1208" /></label>
+          <p id="log-eng-hint" class="hint"></p>
+          <h3 class="sub-head">Diesel und Wasser am Abend</h3>
+          <div class="lang-row">
+            <label class="field">Diesel-Tank<select id="log-fuel"><option value="">–</option><option value="100">voll</option><option value="75">¾</option><option value="50">½</option><option value="25">¼</option><option value="10">Reserve</option></select></label>
+            <label class="field">getankt (Liter)<input id="log-fuel-added" type="text" inputmode="decimal" placeholder="0" /></label>
+          </div>
+          <div class="lang-row">
+            <label class="field">Wasser-Tank<select id="log-water"><option value="">–</option><option value="100">voll</option><option value="75">¾</option><option value="50">½</option><option value="25">¼</option><option value="10">Reserve</option></select></label>
+            <label class="field">getankt (Liter)<input id="log-water-added" type="text" inputmode="decimal" placeholder="0" /></label>
+          </div>
+          <h3 class="sub-head">Batterie (Verbraucher)</h3>
+          <div class="seg log-unit" role="group" aria-label="Einheit">
+            <button type="button" class="seg-btn" data-unit="V">Volt</button><button type="button" class="seg-btn" data-unit="%">Prozent</button>
+          </div>
+          <div class="lang-row">
+            <label class="field">morgens<input id="log-batt-morning" type="text" inputmode="decimal" placeholder="z. B. 12,7" /></label>
+            <label class="field">abends<input id="log-batt-evening" type="text" inputmode="decimal" placeholder="z. B. 12,4" /></label>
+          </div>
+          <p id="log-batt-hint" class="hint" hidden></p>
+          <label class="field">Liegeplatz über Nacht
+            <select id="log-berth" class="wide-select"><option value="">–</option><option value="marina">⚓ Marina / Hafen</option><option value="buoy">🔴 Boje</option><option value="anchor">⚓ vor Anker</option><option value="underway">🌙 unterwegs (Nachtfahrt)</option></select>
+          </label>
+          <label class="field">Bemerkungen (besondere Vorkommnisse)
+            <textarea id="log-notes" rows="3" maxlength="600" placeholder="z. B. Impeller gewechselt, Reff 1 ab 15 Uhr, Ankerwache 2–4 Uhr"></textarea>
+          </label>
+        </details>
       </section>
 
       <section class="card step-sec" id="sec-media" data-step="media">
@@ -178,6 +210,7 @@
         <div class="tiles">
           <button class="tile big" type="button" data-open="gesamt-box"><span class="e">🎞️</span><b>Gesamtfilm erstellen</b><small id="gesamt-sub">Alle Tage mit Gesamtroute, Crew, Musik und Abspann</small></button>
 
+          <button class="tile" type="button" data-open="logbook-box"><span class="e">📖</span><b>Logbuch</b><small>PDF mit Wetter, Motor, Tanks</small></button>
           <button class="tile" type="button" data-open="cert-box"><span class="e">🏅</span><b>Meilennachweis</b><small>für dich, einzelne oder alle; Yacht-Daten</small></button>
 
           <button class="tile" type="button" data-open="ait-box"><span class="e">✨</span><b>KI-Texte</b><small>Logbuch, Blog, WhatsApp, Einladung</small></button>
@@ -203,6 +236,27 @@
         <label class="check"><input type="checkbox" id="thanks-toggle" /> Abspann mit Dankeschön und QR-Code</label>
         <button id="toern-render-btn" class="btn btn-primary">🎬 Gesamtfilm erstellen</button>
           <button id="toern-preview-btn" class="btn btn-secondary" type="button">⚡ Schnelle Vorschau</button>
+        </details>
+        <details class="panel" id="logbook-box">
+          <summary>📖 Logbuch</summary>
+          <div class="panel-head"><button class="back" type="button" data-back>‹ Törn</button><h2>📖 Logbuch</h2></div>
+          <p class="hint">Eine Seite pro Tag mit Route, Wetter, Motor, Tanks, Batterie und deinem Tagestext, vorne die Summen. Geht ohne KI.</p>
+          <h3 class="sub-head">Motorstunden der Yacht</h3>
+          <div class="lang-row">
+            <label class="field">bei Übernahme<input id="lb-handover" type="text" inputmode="decimal" placeholder="z. B. 1200" /></label>
+            <label class="field">bei Rückgabe<input id="lb-returned" type="text" inputmode="decimal" placeholder="optional" /></label>
+          </div>
+          <p id="lb-engine-hint" class="hint"></p>
+          <label class="field">Sprache
+            <select id="lb-lang" class="wide-select"><option value="de">Deutsch</option><option value="pl">Polski</option><option value="en">English</option></select>
+          </label>
+          <button id="lb-btn" class="btn btn-primary" type="button">📖 Logbuch als PDF</button>
+          <p id="lb-status" class="hint" hidden></p>
+          <div id="lb-pdf" class="lang-row" hidden>
+            <button id="lb-share" class="btn btn-primary small" type="button">📤 Teilen</button>
+            <button id="lb-download" class="btn btn-secondary small" type="button">⬇️ Speichern</button>
+          </div>
+          <p class="hint">Mit KI-Schlüssel kann die KI unter ✨ KI-Texte die Tageseinträge auch ausformulieren.</p>
         </details>
         <details class="panel" id="cert-box">
           <summary>🏅 Meilennachweis</summary>

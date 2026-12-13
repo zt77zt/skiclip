@@ -224,6 +224,7 @@ export class AiToernPanel {
       boat: x.boat,
       mapStyle: x.mapStyle,
       fileBase: `${base}-${safeName(c.toern.name.replace(/ł/g, 'l').replace(/Ł/g, 'L').replace(/ß/g, 'ss'))}`,
+      engine: c.toern.engine,
     });
     this.pdfRow.hidden = false;
     const missing = c.days.filter((d) => !entries[d.date]).length;
