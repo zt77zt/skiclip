@@ -66,7 +66,7 @@ export class CrewListPanel {
     const miss: string[] = [];
     if (!t?.yacht?.name) miss.push('Yachtname (beim Meilennachweis)');
     const skMiss = [!sk.birth && 'Geburtsdatum', !sk.nationality && 'Nationalität', !sk.docNo && 'Ausweis'].filter(Boolean);
-    if (skMiss.length) miss.push(`bei dir: ${skMiss.join(', ')} (Skipper-Einstellungen)`);
+    if (skMiss.length) miss.push(`bei dir: ${skMiss.join(', ')} (unter Mehr → Skipper)`);
     for (const m of this.host.crew()) {
       const f = [!m.birth && 'Geburtsdatum', !m.nationality && 'Nationalität', !m.doc && 'Ausweis'].filter(Boolean);
       if (f.length) miss.push(`${m.name}: ${f.join(', ')}`);

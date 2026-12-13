@@ -31,6 +31,7 @@ import { CrewPanel } from './ui/crewPanel';
 import { CrewListPanel } from './ui/crewListPanel';
 import { hasWeather, SKIES, dirLabel, type Weather, type WxSample } from './weather';
 import { fetchDayWeather, WeatherFetchError } from './weatherFetch';
+import { initNav, placeResult } from './ui/nav';
 import { GalleyPanel } from './ui/galleyPanel';
 import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
@@ -497,6 +498,7 @@ dayFields.date.addEventListener('change', () => {
   routePanel.dateChanged();
 });
 
+initNav();
 $('foot').textContent = `Version ${__BUILD_TIME__} · läuft offline, Daten bleiben auf dem Gerät · Ortsnamen: GeoNames (CC BY 4.0) · Karte: © OpenStreetMap-Mitwirkende (ODbL)`;
 
 fileInput.addEventListener('change', () => {
@@ -848,6 +850,7 @@ function showResult(blob: Blob, name: string, extra: string): void {
   saveStatus.textContent = '';
   saveBtn.disabled = false;
   if (resultKind.kind === 'day') resultSaved = false;
+  placeResult(resultKind.kind === 'day' ? 'heute' : 'toern');
   resultCard.hidden = false;
   resultCard.scrollIntoView({ behavior: 'smooth' });
 }
@@ -925,7 +928,7 @@ saveBtn.addEventListener('click', async () => {
       keywords: (localStorage.getItem('toernclip.ai.keywords') ?? '').trim(),
       weather: hasWeather(rk.day.weather) ? rk.day.weather : undefined,
     });
-    saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Unten unter „6. Törn und Gesamtfilm“ zu finden.`;
+    saveStatus.textContent = `${replaced ? 'Ersetzt' : 'Gespeichert'} in „${toern.name}“. Zu finden unten im Bereich „Törn“.`;
     resultSaved = true;
     await toernPanel.refresh();
     void milesPanel.refresh();
