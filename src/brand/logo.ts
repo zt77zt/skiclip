@@ -5,8 +5,8 @@
  */
 import { loadSkipper } from '../skipper';
 
-/** Seitenverhältnis des zugeschnittenen Logos (viewBox 295 × 202) */
-export const LOGO_ASPECT = 295 / 202;
+/** Seitenverhältnis des zugeschnittenen Logos (viewBox 295 × 210) */
+export const LOGO_ASPECT = 295 / 210;
 
 const imgs: { blue: HTMLImageElement | null; white: HTMLImageElement | null } = { blue: null, white: null };
 let loading: Promise<void> | null = null;
