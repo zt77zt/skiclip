@@ -29,6 +29,7 @@ import { putToern } from './store/db';
 import { fitMusic } from './media/music';
 import { StoryPanel } from './ui/storyPanel';
 import { mediaThumb } from './media/thumb';
+import { TitleLookPanel } from './ui/titleLookPanel';
 
 
 declare const __BUILD_TIME__: string;
@@ -297,6 +298,7 @@ let items: Item[] = [];
 let nextId = 1;
 let busy = false;
 let aiPanel: AiPanel | null = null;
+let titlePanel: TitleLookPanel | null = null;
 let resultFile: File | null = null;
 let resultUrl: string | null = null;
 let abort: AbortController | null = null;
@@ -340,6 +342,7 @@ for (const el of Object.values(dayFields)) {
 // Übergänge des Tages laden (nach Wechsel des Datums die gespeicherte Auswahl dieses Tages)
 dayFields.date.addEventListener('change', () => {
   transitions.setDate(dayFields.date.value);
+  titlePanel?.setDate(dayFields.date.value);
   routePanel.dateChanged();
 });
 
@@ -560,6 +563,7 @@ function sequenceNames(): string[] {
 
 function updateSummary(): void {
   aiPanel?.refresh();
+  titlePanel?.refresh();
   const names = items.length ? sequenceNames() : [];
   transitions.setCutLabels(names.slice(1).map((n, i) => `${names[i]} → ${n}`));
   const n = items.length;
@@ -641,6 +645,15 @@ const storyPanel = new StoryPanel({
   new MutationObserver(sync).observe(renderBtn, { attributes: true, attributeFilter: ['disabled'] });
   sync();
 }
+titlePanel = new TitleLookPanel({
+  sources: () =>
+    items
+      .filter((it) => it.state === 'ready' && it.thumbUrl)
+      .map((it) => ({ kind: it.kind, file: it.file, trim: it.trim, thumbUrl: it.thumbUrl })),
+  day: () => readDay(),
+  ft: () => new FilmText(currentLangs()),
+});
+titlePanel.setDate(dayFields.date.value);
 cancelBtn.addEventListener('click', () => abort?.abort());
 
 async function render(preview = false): Promise<void> {
@@ -659,7 +672,10 @@ async function render(preview = false): Promise<void> {
     if (!(await pickCodec())) {
       throw new Error('Dieses Gerät/dieser Browser kann kein Video kodieren. Bitte aktuelles Chrome verwenden.');
     }
-    if (hasTitle(day)) sceneItems.push({ kind: 'title', info: day });
+    if (hasTitle(day)) {
+      setProgress(0, 'Titelbild wird vorbereitet …');
+      sceneItems.push({ kind: 'title', info: day, look: await titlePanel?.lookForFilm() });
+    }
     const route = routePanel.getRoute();
     if (route) {
       setProgress(0, 'Karte wird vorbereitet …');
@@ -793,6 +809,7 @@ function startNewDay(): void {
   aiPanel?.reset();
   storyPanel.reset();
   transitions.setDate(dayFields.date.value);
+  titlePanel?.setDate(dayFields.date.value);
   resultCard.hidden = true;
   resultKind = { kind: 'saved' };
   resultFile = null;
@@ -1116,6 +1133,7 @@ function setBusy(b: boolean): void {
   fileInput.disabled = b;
   for (const el of Object.values(dayFields)) el.disabled = b;
   transitions.setDisabled(b);
+  titlePanel?.setDisabled(b);
   routePanel.setDisabled(b);
   toernPanel.setDisabled(b);
   aiPanel?.refresh();
