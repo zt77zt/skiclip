@@ -41,7 +41,7 @@ Beide Apps liegen auf demselben Ursprung und teilen sich darum Speicher. Skiclip
 1. ✓ Aufräumen, umbenennen, Speicher trennen
 2. ✓ GPX mit Höhe: Ski-Statistik (km, Hm bergab, Abfahrten, km/h, Zeit auf Ski), Karte im Schnee-Stil verfeinern
 3. Höhenprofil im Film
-4. Gesamtfilm mit Summen, Logo-Abspann; Story-Bild und Sicherung prüfen
+4. Gesamtfilm mit Summen, Abspann mit Webseite; Story-Bild und Sicherung prüfen
 5. Winter-Übergänge (Schneegestöber, Pulverschnee-Wolke, Skibrille, Eiskristall, Carving-Spur), Stil „Winter“
 6. Optional: KI-Helfer auf Ski umstellen (Claude Haiku 5.5, eigener Schlüssel nur auf dem Handy)
 

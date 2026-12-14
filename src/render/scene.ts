@@ -139,7 +139,7 @@ export class Scene {
       case 'titleText':
         {
           const main = this.ft.own(it.main);
-          drawTitleText(ctx, it.top, main[0] ?? '', a.local, main[1] ?? '', true);
+          drawTitleText(ctx, it.top, main[0] ?? '', a.local, main[1] ?? '');
         }
         break;
       case 'route':

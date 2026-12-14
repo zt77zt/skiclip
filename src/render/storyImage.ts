@@ -7,7 +7,6 @@ import type { RouteData } from '../route/gpx';
 import type { DayInfo } from './cards';
 import { drawRouteCard, prepareRouteMap, skiTiles, type MapStyle } from './routeCard';
 import { FilmText, type Lang } from '../i18n';
-import { drawLogo } from '../brand/logo';
 import { font } from './text';
 import { coverRect } from '../media/photo';
 
@@ -190,15 +189,13 @@ export async function drawStory(input: StoryInput): Promise<HTMLCanvasElement> {
     sy += rowH;
   }
 
-  // Fußzeile: Logo + Urlaub und Webseite
+  // Fußzeile: Urlaub und Webseite
   ctx.shadowColor = 'transparent';
-  const lh = drawLogo(ctx, true, M, 1790, 110);
   if (input.footer) {
     ctx.fillStyle = 'rgba(255,255,255,0.88)';
     ctx.font = font(500, 28);
-    const fx = lh ? M + 140 : M;
     ctx.textBaseline = 'middle';
-    ctx.fillText(input.footer, fx, 1790 + (lh || 60) / 2, W - M - fx);
+    ctx.fillText(input.footer, M, 1790 + 30, W - 2 * M);
   }
   return c;
 }

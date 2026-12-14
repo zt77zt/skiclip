@@ -27,12 +27,9 @@ import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
 import { putToern } from './store/db';
 import { fitMusic } from './media/music';
-import { preloadLogos } from './brand/logo';
 import { StoryPanel } from './ui/storyPanel';
 import { mediaThumb } from './media/thumb';
 
-// Logo für Filme früh laden (offline aus dem Cache)
-void preloadLogos();
 
 declare const __BUILD_TIME__: string;
 
@@ -857,7 +854,6 @@ async function renderToern(preview = false): Promise<void> {
   hideError();
   setBusy(true);
   resultCard.hidden = true;
-  await preloadLogos();
   progressBox.hidden = false;
   setProgress(0, 'Gesamtfilm wird vorbereitet …');
   abort = new AbortController();

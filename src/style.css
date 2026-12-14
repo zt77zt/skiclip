@@ -19,7 +19,6 @@ body {
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
 }
 .top { padding: 14px 16px 2px; display: flex; align-items: center; gap: 12px; max-width: 640px; margin: 0 auto; box-sizing: border-box; }
-.top .brand { width: 64px; height: auto; flex: none; }
 .top h1 { margin: 0; font-size: 1.5rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .toern-chip { margin-left: auto; max-width: 55%; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #2c5378; background: #17395b; color: var(--fg); font: inherit; font-size: 0.85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .sub { margin: 4px 0 0; color: var(--muted); }
