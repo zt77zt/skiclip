@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TITLE_LOOK, normalizeTitleLook, revealAt, snowCount } from '../src/render/titleLook';
-import { pickSource, sourceKey } from '../src/ui/titleLookPanel';
+import { OWN_KEY, pickSource, sourceKey } from '../src/ui/titleLookPanel';
 
 const f = (name: string, size: number) => ({ file: { name, size } as File });
 
@@ -18,6 +18,10 @@ describe('Titelbild', () => {
     expect(pickSource({ ...DEFAULT_TITLE_LOOK, source: 'weg.jpg|9' }, list)).toBe(list[0]);
     expect(pickSource({ ...DEFAULT_TITLE_LOOK, source: 'none' }, list)).toBeNull();
     expect(pickSource({ ...DEFAULT_TITLE_LOOK, source: '' }, [])).toBeNull();
+    const own = { key: OWN_KEY, ...f('titelbild.jpg', 3) };
+    expect(pickSource({ ...DEFAULT_TITLE_LOOK, source: OWN_KEY }, [...list, own])).toBe(own);
+    // eigenes Titelbild gelöscht: zurück zur ersten Aufnahme
+    expect(pickSource({ ...DEFAULT_TITLE_LOOK, source: OWN_KEY }, list)).toBe(list[0]);
   });
 
   it('Bild wird von dunkel zu hell, Schnee nimmt mit der Stärke zu', () => {

@@ -72,14 +72,19 @@
           </div>
           <div class="field">Foto hinter dem Titel
             <div id="title-photos" class="title-photos" role="group" aria-label="Foto hinter dem Titel"></div>
+            <input id="title-own-input" type="file" accept="image/*" hidden />
+            <button id="title-own-remove" class="btn btn-secondary small" type="button" hidden>✕ Eigenes Titelbild löschen</button>
           </div>
+          <button id="title-ai" class="btn btn-secondary" type="button" hidden>✨ Titelbild von der KI einstellen</button>
+          <p id="title-ai-status" class="hint" hidden></p>
+          <button id="title-ai-undo" class="btn btn-secondary small" type="button" hidden>↩️ Rückgängig</button>
           <div class="field">Farbstimmung
             <div id="title-moods" class="seg" role="group" aria-label="Farbstimmung"></div>
           </div>
           <div class="field">Schneefall
             <div id="title-snow" class="seg seg4" role="group" aria-label="Schneefall"></div>
           </div>
-          <p class="hint">Das Bild startet dunkel und unscharf und wird hell und scharf, während der Titel erscheint. Die Auswahl wird pro Tag gespeichert.</p>
+          <p class="hint">Das Bild startet dunkel und unscharf und wird hell und scharf, während der Titel erscheint. „Aus Galerie“ holt ein Extra-Foto nur für den Titel. Die Auswahl wird pro Tag gespeichert.</p>
         </div>
       </section>
 

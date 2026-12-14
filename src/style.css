@@ -369,5 +369,5 @@ body.so-open { overflow: hidden; }
   display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; }
 .title-thumb.none { align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; border-color: #2c5378; }
 .title-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.title-thumb:disabled { opacity: 0.5; }
+.title-thumb:disabled, .title-thumb.disabled { opacity: 0.5; pointer-events: none; }
 .seg4 { grid-template-columns: repeat(4, 1fr); }
