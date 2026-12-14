@@ -39,7 +39,7 @@ export interface Toern {
 }
 
 const DB_NAME = 'skiclip';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -53,6 +53,8 @@ function db(): Promise<IDBDatabase> {
         const s = d.createObjectStore('days', { keyPath: 'id' });
         s.createIndex('toernId', 'toernId');
       }
+      // ab Version 2: eigenes Titelbild pro Tag (aus der Galerie, gehört nicht zu den Aufnahmen)
+      if (!d.objectStoreNames.contains('titlePhotos')) d.createObjectStore('titlePhotos', { keyPath: 'date' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -165,4 +167,23 @@ export async function storageInfo(): Promise<{ usedMB: number; freeMB: number } 
   } catch {
     return null;
   }
+}
+
+/** Eigenes Titelbild eines Tages (aus der Galerie, verkleinert). */
+export interface TitlePhoto {
+  /** JJJJ-MM-TT */
+  date: string;
+  image: Blob;
+}
+
+export async function getTitlePhoto(date: string): Promise<TitlePhoto | undefined> {
+  return tx<TitlePhoto | undefined>('titlePhotos', 'readonly', (s) => s.get(date));
+}
+
+export async function putTitlePhoto(p: TitlePhoto): Promise<void> {
+  await tx('titlePhotos', 'readwrite', (s) => s.put(p));
+}
+
+export async function deleteTitlePhoto(date: string): Promise<void> {
+  await tx('titlePhotos', 'readwrite', (s) => s.delete(date));
 }

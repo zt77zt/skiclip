@@ -652,6 +652,8 @@ titlePanel = new TitleLookPanel({
       .map((it) => ({ kind: it.kind, file: it.file, trim: it.trim, thumbUrl: it.thumbUrl })),
   day: () => readDay(),
   ft: () => new FilmText(currentLangs()),
+  keywords: () => localStorage.getItem('skiclip.ai.keywords') ?? '',
+  toernId: () => toernPanel.currentToern()?.id ?? null,
 });
 titlePanel.setDate(dayFields.date.value);
 cancelBtn.addEventListener('click', () => abort?.abort());
