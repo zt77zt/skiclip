@@ -103,6 +103,8 @@ export class RoutePanel {
     const day = this.days.find((x) => x.date === date);
     if (!day) return;
     this.route = buildRoute(day);
+    // Datum der GPX ohne Rückfrage übernehmen (Knopf bleibt als Rückfall unsichtbar)
+    if (this.route.date && this.route.date !== this.getDate()) this.setDate(this.route.date);
     try {
       localStorage.setItem(KEY, JSON.stringify({ route: this.route, fileName: this.fileName }));
     } catch {
