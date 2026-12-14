@@ -38,10 +38,10 @@ function toernName(): string {
 function updateHeader(): void {
   const name = toernName();
   const title = $('#view-title');
-  title.textContent = state.tab === 'toern' && name ? name : TITLES[state.tab];
+  setText(title, state.tab === 'toern' && name ? name : TITLES[state.tab]);
   const chip = $<HTMLButtonElement>('#toern-chip');
-  chip.hidden = !name || state.tab === 'toern' || state.tab === 'mehr';
-  chip.textContent = `⛷️ ${name}`;
+  setHidden(chip, !name || state.tab === 'toern' || state.tab === 'mehr');
+  setText(chip, `⛷️ ${name}`);
 }
 
 /** Zustand anzeigen (ohne Verlauf zu ändern). */
@@ -145,20 +145,62 @@ function stepState(): { day: boolean; media: number; cuts: number; film: boolean
   };
 }
 
+/** Text/hidden/Klasse nur bei Änderung schreiben, sonst stößt der MutationObserver auf main endlos neu an. */
+function setText(el: Element | null, t: string): void {
+  if (el && el.textContent !== t) el.textContent = t;
+}
+function setHidden(el: HTMLElement | null, h: boolean): void {
+  if (el && el.hidden !== h) el.hidden = h;
+}
+function setClass(el: Element | null, cls: string, on: boolean): void {
+  if (el && el.classList.contains(cls) !== on) el.classList.toggle(cls, on);
+}
+
+type DayInfo = { name: string; dates: string[] } | null;
+let dayInfo: () => DayInfo = () => null;
+/** Quelle für „Tag N“: gewählter Urlaub und Daten seiner gespeicherten Tage. */
+export function setDayInfo(fn: () => DayInfo): void {
+  dayInfo = fn;
+  schedule();
+}
+
+/** „Tag N“ des Urlaubs für das Datum im Feld; null ohne gewählten Urlaub. */
+export function dayNumber(date: string, info: DayInfo): { n: number | null; hint: string } {
+  if (!info) return { n: null, hint: '' };
+  const dates = [...new Set(info.dates.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  const count = dates.length;
+  const saved = count === 0 ? 'noch kein Tag' : `${count} ${count === 1 ? 'Tag' : 'Tage'} gespeichert`;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { n: null, hint: `im Urlaub „${info.name}“ · ${saved}` };
+  const i = dates.indexOf(date);
+  if (i >= 0) return { n: i + 1, hint: 'schon gespeichert, wird beim Speichern ersetzt' };
+  return { n: dates.filter((d) => d < date).length + 1, hint: `im Urlaub „${info.name}“ · ${saved}` };
+}
+
 function updateSteps(): void {
   const s = stepState();
-  const set = (go: string, done: boolean, big: string) => {
+  const set = (go: string, done: boolean, icon: string, label?: string) => {
     const b = $(`#steps [data-go="${go}"]`);
-    b.classList.toggle('done', done);
-    $('b', b).textContent = big;
+    setClass(b, 'done', done);
+    setText($('b', b), done ? '✓' : icon);
+    if (label !== undefined) setText($('span', b), label);
   };
-  set('sec-day', s.day, s.day ? '✓' : '1');
-  set('sec-media', s.media > 0, s.media > 0 ? String(s.media) : '2');
-  set('sec-trans', s.cuts > 0, s.cuts > 0 ? String(s.cuts) : '3');
-  set('sec-render', s.film, s.film ? '✓' : '▶');
-  const n = document.querySelectorAll('#toern-days > li').length;
-  const sub = document.getElementById('gesamt-sub');
-  if (sub) sub.textContent = n ? `${n} ${n === 1 ? 'Tagesfilm' : 'Tagesfilme'} · mit Gesamtroute, Musik und Abspann` : 'Noch keine Tagesfilme in diesem Urlaub';
+  const date = (document.getElementById('day-date') as HTMLInputElement | null)?.value ?? '';
+  const info = dayInfo();
+  const { n, hint } = dayNumber(date, info);
+  const dayLabel = n ? `Tag ${n}` : 'Tag';
+  set('sec-day', s.day, '📅', dayLabel);
+  set('sec-media', s.media > 0, '📷', s.media > 0 ? `${s.media} ${s.media === 1 ? 'Aufnahme' : 'Aufnahmen'}` : 'Aufnahmen');
+  set('sec-trans', s.cuts > 0, '✨', s.cuts > 0 ? `${s.cuts} ${s.cuts === 1 ? 'Übergang' : 'Übergänge'}` : 'Übergänge');
+  set('sec-render', s.film, '🎬');
+  setText(document.getElementById('day-title'), n ? `Tag ${n}` : 'Der Tag');
+  const sub = document.getElementById('day-sub');
+  setText(sub, hint);
+  setHidden(sub, !info || !hint);
+  const cnt = document.querySelectorAll('#toern-days > li').length;
+  setText(
+    document.getElementById('gesamt-sub'),
+    cnt ? `${cnt} ${cnt === 1 ? 'Tagesfilm' : 'Tagesfilme'} · mit Gesamtroute, Musik und Abspann` : 'Noch keine Tagesfilme in diesem Urlaub',
+  );
 }
 
 let renderVisible = false;
@@ -167,7 +209,7 @@ function updateFab(): void {
   const fab = $<HTMLButtonElement>('#fab-render');
   const render = document.getElementById('render-btn') as HTMLButtonElement | null;
   const busy = !document.getElementById('progress-box')?.hidden;
-  fab.hidden = state.tab !== 'heute' || !!state.panel || !render || render.disabled || renderVisible || resultVisible || busy;
+  setHidden(fab, state.tab !== 'heute' || !!state.panel || !render || render.disabled || renderVisible || resultVisible || busy);
 }
 
 let raf = 0;
@@ -186,11 +228,11 @@ function schedule(): void {
 function syncTiles(): void {
   for (const t of $$('[data-open]')) {
     const p = document.getElementById(t.dataset.open ?? '');
-    t.hidden = !p || p.hidden;
+    setHidden(t, !p || !!p.hidden);
   }
   const key = document.getElementById('ai-key') as HTMLInputElement | null;
   const st = document.getElementById('ai-state');
-  if (st) st.textContent = key?.value ? 'an ›' : 'aus ›';
+  setText(st, key?.value ? 'an ›' : 'aus ›');
 }
 
 export function initNav(): void {
