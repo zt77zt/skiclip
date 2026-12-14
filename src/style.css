@@ -357,3 +357,17 @@ body.so-open { overflow: hidden; }
 .so-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; margin-top: 12px; }
 .so-btns .btn { margin: 0; }
 .so-clear { background: #e3e7ec; color: #0b2545; }
+
+/* Titelbild */
+.title-look { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2c5378; }
+.title-look h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.title-look-grid { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.title-preview { width: 180px; height: 320px; border-radius: 12px; background: #000; box-shadow: 0 4px 18px rgba(0,0,0,0.4); }
+.title-photos { display: flex; gap: 8px; overflow-x: auto; padding: 6px 2px 4px; margin-top: 4px; }
+.title-thumb { flex: 0 0 auto; width: 72px; height: 96px; border-radius: 10px; border: 3px solid transparent;
+  background: #0e2740 center / cover no-repeat; color: var(--fg); font: inherit; font-size: 1.2rem; cursor: pointer;
+  display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; }
+.title-thumb.none { align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; border-color: #2c5378; }
+.title-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.title-thumb:disabled { opacity: 0.5; }
+.seg4 { grid-template-columns: repeat(4, 1fr); }

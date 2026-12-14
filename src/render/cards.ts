@@ -2,6 +2,7 @@ import { VIDEO } from '../config';
 import { font, fitText } from './text';
 import { smooth } from './timeline';
 import { FilmText } from '../i18n';
+import { drawSnow, drawTitleBackdrop, moodSky, type TitleLook } from './titleLook';
 
 export interface DayInfo {
   /** ISO-Datum JJJJ-MM-TT oder leer. */
@@ -44,14 +45,17 @@ export function endSeconds(info: DayInfo): number {
   return Math.min(12, Math.max(4, 2.5 + chars / 18));
 }
 
-/** Schlichter Winter-Hintergrund: Nachthimmel-Verlauf, Bergsilhouetten und leise fallender Schnee. */
-export function drawCardBackground(ctx: CanvasRenderingContext2D, t: number): void {
+const NIGHT_SKY: [number, string][] = [[0, '#0e2440'], [0.65, '#1b3a5c'], [1, '#0a1a2e']];
+
+/**
+ * Schlichter Winter-Hintergrund: Himmel-Verlauf, Bergsilhouetten und leise fallender Schnee.
+ * sky: eigene Himmelfarben (Farbstimmung des Titels); flakes: false lässt den eingebauten Schnee weg.
+ */
+export function drawCardBackground(ctx: CanvasRenderingContext2D, t: number, sky: [number, string][] = NIGHT_SKY, flakes = true): void {
   const W = VIDEO.width;
   const H = VIDEO.height;
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0e2440');
-  g.addColorStop(0.65, '#1b3a5c');
-  g.addColorStop(1, '#0a1a2e');
+  for (const [at, c] of sky) g.addColorStop(at, c);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -71,6 +75,7 @@ export function drawCardBackground(ctx: CanvasRenderingContext2D, t: number): vo
   ridge(H * 0.8, 260, 1.3, 'rgba(169, 199, 226, 0.10)');
   ridge(H * 0.88, 200, 4.1, 'rgba(214, 230, 245, 0.13)');
 
+  if (!flakes) return;
   // Schneeflocken: fest verteilt, fallen langsam und pendeln leicht
   ctx.save();
   ctx.fillStyle = '#ffffff';
@@ -113,6 +118,8 @@ interface Block {
   gap: number;
   delay: number;
   italic?: boolean;
+  /** weicher Schatten (Text auf Foto) */
+  shadow?: boolean;
   /** fester Text ohne Umbruch (z. B. Datum) */
   single?: boolean;
 }
@@ -147,14 +154,32 @@ function drawBlocks(ctx: CanvasRenderingContext2D, blocks: Block[], centerY: num
     ctx.globalAlpha = base * e.a;
     ctx.font = fontFor(l.b, l.size);
     ctx.fillStyle = l.b.color;
+    if (l.b.shadow) {
+      ctx.shadowColor = 'rgba(0,0,0,0.55)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 4;
+    } else {
+      ctx.shadowColor = 'transparent';
+    }
     l.lines.forEach((line, k) => ctx.fillText(line, W / 2, y + e.dy + k * l.size * l.b.lineH, maxW + 60));
     y += l.lines.length * l.size * l.b.lineH;
   });
   ctx.restore();
 }
 
-export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, local: number, ft: FilmText = new FilmText()): void {
-  drawTitleText(ctx, ft.date(info.date), routeLabel(info), local);
+/**
+ * Titelbild des Tagesfilms. Mit look: Foto mit Farbstimmung, Aufblenden und Zoom, dazu Schnee in wählbarer Stärke.
+ * Ohne Foto: Himmel in der Farbstimmung mit Bergen.
+ */
+export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, local: number, ft: FilmText = new FilmText(), look?: TitleLook): void {
+  if (!look) {
+    drawTitleText(ctx, ft.date(info.date), routeLabel(info), local);
+    return;
+  }
+  if (look.backdrop) drawTitleBackdrop(ctx, look.backdrop, local, TITLE_SEC + 0.8);
+  else drawCardBackground(ctx, local, moodSky(look.mood), false);
+  drawSnow(ctx, look.snow, local, smooth(local / 0.8));
+  drawTitleBlocks(ctx, ft.date(info.date), routeLabel(info), local, '', Boolean(look.backdrop));
 }
 
 /**
@@ -163,11 +188,16 @@ export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, loca
  */
 export function drawTitleText(ctx: CanvasRenderingContext2D, date: string[], main: string, local: number, mainSub = ''): void {
   drawCardBackground(ctx, local);
+  drawTitleBlocks(ctx, date, main, local, mainSub, false);
+}
+
+function drawTitleBlocks(ctx: CanvasRenderingContext2D, date: string[], main: string, local: number, mainSub: string, shadow: boolean): void {
   const blocks: Block[] = [];
   if (date[0]) blocks.push({ text: date[0], weight: 600, maxSize: 50, minSize: 50, maxLines: 1, color: ACCENT, lineH: 1.2, gap: 0, delay: 0.3, single: true });
   if (date[1]) blocks.push({ text: date[1], weight: 500, maxSize: 40, minSize: 40, maxLines: 1, color: '#d9a35a', lineH: 1.2, gap: 6, delay: 0.4, single: true });
   if (main) blocks.push({ text: main, weight: 800, maxSize: 110, minSize: 64, maxLines: 4, color: '#ffffff', lineH: 1.15, gap: 40, delay: 0.6 });
   if (mainSub) blocks.push({ text: mainSub, weight: 600, maxSize: 64, minSize: 44, maxLines: 3, color: MUTED, lineH: 1.15, gap: 18, delay: 0.8 });
+  if (shadow) for (const b of blocks) b.shadow = true;
   drawBlocks(ctx, blocks, VIDEO.height * 0.42, 140, local);
 }
 

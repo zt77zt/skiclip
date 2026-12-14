@@ -12,12 +12,13 @@ import { drawPhoto } from './drawPhoto';
 import { drawRouteCard, ROUTE_SEC, type RouteCardOptions } from './routeCard';
 import type { RouteData } from '../route/gpx';
 import { FilmText } from '../i18n';
+import type { TitleLook } from './titleLook';
 import { activeAt, buildTimeline, textAlpha, totalSeconds, type Active, type Segment, type TimelineItem } from './timeline';
 
 export type SceneItem =
   | { kind: 'photo'; photo: PreparedPhoto; caption?: string }
   | { kind: 'clip'; clip: ClipReader; caption?: string; fit?: ClipFit }
-  | { kind: 'title'; info: DayInfo }
+  | { kind: 'title'; info: DayInfo; look?: TitleLook }
   | { kind: 'titleText'; top: string[]; main: string }
   | { kind: 'route'; route: RouteData; info: DayInfo; opts?: RouteCardOptions; seconds?: number }
   | { kind: 'end'; info: DayInfo; contact?: string }
@@ -134,7 +135,7 @@ export class Scene {
         }
         break;
       case 'title':
-        drawTitleCard(ctx, it.info, a.local, this.ft);
+        drawTitleCard(ctx, it.info, a.local, this.ft, it.look);
         break;
       case 'titleText':
         {

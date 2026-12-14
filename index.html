@@ -64,6 +64,23 @@
         <p class="share-note" id="share-note" hidden></p>
         <p class="hint" id="count-hint">Noch nichts gewählt. Empfohlen: 3 bis 10 Fotos oder Clips.</p>
         <ol id="photo-list" class="photo-list"></ol>
+        <div class="title-look" id="title-look">
+          <h3>🎬 Titelbild</h3>
+          <div class="title-look-grid">
+            <canvas id="title-preview" class="title-preview" width="270" height="480" aria-label="Vorschau Titelbild"></canvas>
+            <button id="title-play" class="btn btn-secondary small" type="button">▶ Titel ansehen</button>
+          </div>
+          <div class="field">Foto hinter dem Titel
+            <div id="title-photos" class="title-photos" role="group" aria-label="Foto hinter dem Titel"></div>
+          </div>
+          <div class="field">Farbstimmung
+            <div id="title-moods" class="seg" role="group" aria-label="Farbstimmung"></div>
+          </div>
+          <div class="field">Schneefall
+            <div id="title-snow" class="seg seg4" role="group" aria-label="Schneefall"></div>
+          </div>
+          <p class="hint">Das Bild startet dunkel und unscharf und wird hell und scharf, während der Titel erscheint. Die Auswahl wird pro Tag gespeichert.</p>
+        </div>
       </section>
 
       <section class="card" id="ai-card" hidden>
