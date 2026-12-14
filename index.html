@@ -28,18 +28,6 @@
           <h2>1. Der Tag</h2>
           <button id="new-day-btn" class="btn btn-secondary small" type="button">🆕 Neuer Tag</button>
         </div>
-        <label class="field">Datum
-          <input id="day-date" type="date" />
-        </label>
-        <label class="field">Skigebiet
-          <input id="day-area" type="text" maxlength="40" placeholder="z. B. Kronplatz" autocomplete="off" />
-        </label>
-        <label class="field">Highlight des Tages (optional, Schlussbild)
-          <input id="day-highlight" type="text" maxlength="60" placeholder="z. B. Gipfel Plose, Hütte, Lieblingsabfahrt" autocomplete="off" />
-        </label>
-        <label class="field">Text zum Tag (Schlussbild)
-          <textarea id="day-text" rows="4" maxlength="400" placeholder="Was war heute besonders? Schnee, Wetter, Stimmung …"></textarea>
-        </label>
         <div class="field">Route (GPX aus deiner Ski-App)
           <label class="btn btn-secondary" for="gpx-input">🗺️ GPX-Datei laden</label>
           <input id="gpx-input" type="file" hidden />
@@ -55,6 +43,18 @@
             <button id="gpx-remove" class="icon-btn" aria-label="Route entfernen">✕</button>
           </div>
         </div>
+        <label class="field">Datum
+          <input id="day-date" type="date" />
+        </label>
+        <label class="field">Skigebiet
+          <input id="day-area" type="text" maxlength="40" placeholder="z. B. Kronplatz" autocomplete="off" />
+        </label>
+        <label class="field">Highlight des Tages (optional, Schlussbild)
+          <input id="day-highlight" type="text" maxlength="60" placeholder="z. B. Gipfel Plose, Hütte, Lieblingsabfahrt" autocomplete="off" />
+        </label>
+        <label class="field">Text zum Tag (Schlussbild)
+          <textarea id="day-text" rows="4" maxlength="400" placeholder="Was war heute besonders? Schnee, Wetter, Stimmung …"></textarea>
+        </label>
       </section>
 
       <section class="card step-sec" id="sec-media" data-step="media">
