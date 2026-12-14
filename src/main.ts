@@ -22,7 +22,7 @@ import { formatKm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, loadOwner, saveOwner, type OwnerSettings } from './owner';
 import { archiveToernVideos, listDays, requestPersistence, saveDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
-import { initNav, placeResult } from './ui/nav';
+import { initNav, placeResult, setDayInfo } from './ui/nav';
 import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
 import { putToern } from './store/db';
@@ -347,6 +347,10 @@ dayFields.date.addEventListener('change', () => {
 });
 
 initNav();
+setDayInfo(() => {
+  const t = toernPanel.currentToern();
+  return t ? { name: t.name.trim(), dates: toernPanel.days().map((d) => d.date) } : null;
+});
 $('foot').textContent = `Version ${__BUILD_TIME__} · läuft offline, Daten bleiben auf dem Gerät · Ortsnamen: GeoNames (CC BY 4.0)`;
 
 fileInput.addEventListener('change', () => {
@@ -758,7 +762,7 @@ function showResult(blob: Blob, name: string, extra: string): void {
     resultKind.kind === 'toern'
       ? '✨ Gesamtfilm fertig'
       : resultKind.kind === 'day'
-        ? '5. Fertig'
+        ? 'Fertig'
         : resultKind.kind === 'preview'
           ? resultKind.of === 'day' ? '⚡ Vorschau Tagesfilm' : '⚡ Vorschau Gesamtfilm'
           : '▶ Gespeicherter Tagesfilm';
