@@ -31,22 +31,33 @@ export interface SceneCut {
   seconds: number;
 }
 
+export const photoTime = (): TimelineItem => ({ kind: 'still', duration: VIDEO.photoSec, range: VIDEO.photoBeatSec });
+export const titleTime = (): TimelineItem => ({ kind: 'still', duration: TITLE_SEC, range: { min: TITLE_SEC, max: TITLE_SEC + 1 } });
+/** Die Route wird immer zu Ende gezeichnet und darf danach etwas länger stehen. */
+export const routeTime = (sec: number): TimelineItem => ({ kind: 'still', duration: sec, range: { min: sec, max: sec + 1.5 } });
+
 export function timelineItem(it: SceneItem): TimelineItem {
   switch (it.kind) {
     case 'photo':
-      return { kind: 'still', duration: VIDEO.photoSec };
+      return photoTime();
     case 'clip':
       return { kind: 'clip', duration: it.clip.duration };
     case 'title':
+      return titleTime();
     case 'titleText':
       return { kind: 'still', duration: TITLE_SEC };
     case 'route':
-      return { kind: 'still', duration: it.seconds ?? ROUTE_SEC };
+      return routeTime(it.seconds ?? ROUTE_SEC);
     case 'thanks':
       return { kind: 'still', duration: THANKS_SEC };
     case 'end':
       return { kind: 'still', duration: endSeconds(it.info) };
   }
+}
+
+/** Fortschritt so verziehen, dass der Höhepunkt eines Übergangs in seiner Mitte erreicht wird. */
+function peakToMiddle(x: number, peak: number): number {
+  return x < 0.5 ? 2 * x * peak : peak + (2 * x - 1) * (1 - peak);
 }
 
 function makeLayer(): CanvasRenderingContext2D {
@@ -75,15 +86,22 @@ export class Scene {
     private readonly items: SceneItem[],
     cuts: SceneCut[] = [],
     private readonly ft: FilmText = new FilmText(),
+    /** Dauer je Element, wenn die Schnitte auf den Takt gelegt sind (planToBeats) */
+    private readonly durations: number[] | null = null,
   ) {
     this.segs = buildTimeline(
-      items.map(timelineItem),
+      items.map((it, i) => ({ ...timelineItem(it), ...(durations && { duration: durations[i] }) })),
       cuts.map((c) => c.seconds),
     );
     this.transitions = cuts.map((c) => getTransition(c.transition));
     this.duration = totalSeconds(this.segs);
     let n = 0;
     this.clipNo = items.map((it) => (it.kind === 'clip' ? n++ : -1));
+  }
+
+  /** Platz eines Elements im Film */
+  segment(i: number): Segment {
+    return this.segs[i];
   }
 
   async draw(ctx: CanvasRenderingContext2D, t: number): Promise<void> {
@@ -108,8 +126,10 @@ export class Scene {
       this.layerB ??= makeLayer();
       this.drawItem(this.layerA, a, frames[ia]);
       this.drawItem(this.layerB, b, frames[ib]);
-      const p = b.segment.fadeIn > 0 ? Math.min(1, b.local / b.segment.fadeIn) : 1;
+      const x = b.segment.fadeIn > 0 ? Math.min(1, b.local / b.segment.fadeIn) : 1;
       const tr = this.transitions[a.index] ?? getTransition('fade');
+      // im Takt liegt der Schlag auf der Mitte des Übergangs: dort soll auch dessen Höhepunkt sein
+      const p = this.durations ? peakToMiddle(x, tr.peak ?? 0.5) : x;
       ctx.save();
       tr.fn(ctx, this.layerA.canvas, this.layerB.canvas, p, VIDEO.width, VIDEO.height);
       ctx.restore();
@@ -135,7 +155,7 @@ export class Scene {
         }
         break;
       case 'title':
-        drawTitleCard(ctx, it.info, a.local, this.ft, it.look);
+        drawTitleCard(ctx, it.info, a.local, this.ft, it.look, this.durations ? a.segment.end - a.segment.start : undefined);
         break;
       case 'titleText':
         {

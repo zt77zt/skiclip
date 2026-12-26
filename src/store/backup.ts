@@ -1,12 +1,13 @@
 /**
  * Sicherung eines Urlaubs als ZIP-Datei (ohne Kompression, MP4 lässt sich nicht weiter packen).
- * Inhalt: skiclip.json (Urlaub und Tage mit Route) und videos/<datum>.mp4.
+ * Inhalt: skiclip.json (Urlaub und Tage mit Route), videos/<datum>.mp4 und das Lied des Urlaubs unter musik/.
  * Die ZIP-Datei lässt sich auch am PC öffnen, die Videos sind normale MP4s.
  *
  * Die Videos werden nie ganz in den Arbeitsspeicher geladen: die ZIP-Datei ist ein Blob aus Teilen,
  * die auf die gespeicherten Blobs verweisen, und beim Laden werden Ausschnitte (slice) der Datei gespeichert.
  */
-import { listDays, putToern, saveDay, updateDay, getToern, type DayFilm, type Toern } from './db';
+import { getSong, getToern, listDays, putSong, putToern, saveDay, updateDay, type DayFilm, type Toern } from './db';
+import { toernSongKey, type Song } from '../render/daySong';
 
 const MANIFEST = 'skiclip.json';
 const FORMAT = 'skiclip-backup';
@@ -22,6 +23,8 @@ interface Manifest {
   createdAt: number;
   toern: Toern;
   days: ManifestDay[];
+  /** Lied des Urlaubs (Datei unter musik/) */
+  song?: Omit<Song, 'file'> & { path: string };
 }
 
 // ---- CRC-32 ----
@@ -83,9 +86,15 @@ export async function exportToern(toern: Toern, onProgress: (f: number) => void)
     // ausgelagerte Filme haben kein Video mehr: nur ihre Angaben kommen in die Sicherung
     days: days.map(({ video: _v, id: _i, toernId: _t, ...rest }, i) => ({ ...rest, file: rest.archived ? '' : `videos/${rest.date || 'tag'}-${i + 1}.mp4` })),
   };
+  const song = await getSong(toernSongKey(toern.id)).catch(() => null);
+  if (song) {
+    const { file: _s, ...rest } = song;
+    manifest.song = { ...rest, path: `musik/${song.name.replace(/[\\/]/g, '-')}` };
+  }
   const entries: { name: string; data: Blob; mtime: number }[] = [
     { name: MANIFEST, data: new Blob([JSON.stringify(manifest, null, 1)], { type: 'application/json' }), mtime: Date.now() },
     ...days.flatMap((d, i) => (manifest.days[i].file ? [{ name: manifest.days[i].file, data: d.video, mtime: d.createdAt }] : [])),
+    ...(song && manifest.song ? [{ name: manifest.song.path, data: song.file, mtime: song.updatedAt }] : []),
   ];
   const total = entries.reduce((n, e) => n + e.data.size, 0);
   if (total > ZIP32_MAX - 1e7) throw new Error('Der Urlaub ist größer als 4 GB und kann nicht in einer Datei gesichert werden.');
@@ -220,6 +229,12 @@ export async function importToern(file: File, onProgress: (f: number) => void): 
       else await saveDay({ ...rest, toernId: toern.id, video });
     }
     onProgress(++n / Math.max(1, manifest.days.length));
+  }
+  // ein schon vorhandenes Lied des Urlaubs bleibt
+  const songEntry = manifest.song && zip.get(manifest.song.path);
+  if (manifest.song && songEntry && !(await getSong(toernSongKey(toern.id)))) {
+    const { path: _p, ...rest } = manifest.song;
+    await putSong({ ...rest, key: toernSongKey(toern.id), file: file.slice(songEntry.start, songEntry.start + songEntry.size) });
   }
   return { toern, days: n, merged: Boolean(existing) };
 }

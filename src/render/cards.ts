@@ -171,12 +171,12 @@ function drawBlocks(ctx: CanvasRenderingContext2D, blocks: Block[], centerY: num
  * Titelbild des Tagesfilms. Mit look: Foto mit Farbstimmung, Aufblenden und Zoom, dazu Schnee in wählbarer Stärke.
  * Ohne Foto: Himmel in der Farbstimmung mit Bergen.
  */
-export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, local: number, ft: FilmText = new FilmText(), look?: TitleLook): void {
+export function drawTitleCard(ctx: CanvasRenderingContext2D, info: DayInfo, local: number, ft: FilmText = new FilmText(), look?: TitleLook, totalSec = TITLE_SEC + 0.8): void {
   if (!look) {
     drawTitleText(ctx, ft.date(info.date), routeLabel(info), local);
     return;
   }
-  if (look.backdrop) drawTitleBackdrop(ctx, look.backdrop, local, TITLE_SEC + 0.8);
+  if (look.backdrop) drawTitleBackdrop(ctx, look.backdrop, local, totalSec);
   else drawCardBackground(ctx, local, moodSky(look.mood), false);
   drawSnow(ctx, look.snow, local, smooth(local / 0.8));
   drawTitleBlocks(ctx, ft.date(info.date), routeLabel(info), local, '', Boolean(look.backdrop));
