@@ -242,6 +242,7 @@ export const tiles: TransitionDef = {
   },
 };
 
+const FLASH_PEAK = 0.3;
 /**
  * Kamerablitz: kurzer weißer Blitz wie beim Auslösen, danach steht Bild B da.
  */
@@ -250,8 +251,9 @@ export const flash: TransitionDef = {
   name: 'Kamerablitz',
   category: 'klassisch',
   duration: 0.6,
+  peak: FLASH_PEAK,
   fn(ctx, a, b, p, w, h) {
-    const peak = 0.3;
+    const peak = FLASH_PEAK;
     if (p < peak) {
       drawScaled(ctx, a, 1 + 0.02 * (p / peak), w, h);
     } else {

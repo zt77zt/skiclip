@@ -1,7 +1,7 @@
 # Skiclip
 
 PWA für Android/Chrome: macht aus den Aufnahmen eines Skitags ein Video von etwa 30 Sekunden
-im Hochformat (1080 × 1920, MP4, ohne Ton). Läuft komplett offline, alle Daten bleiben auf dem Handy.
+im Hochformat (1080 × 1920, MP4, ohne Ton oder mit einem eigenen Lied). Läuft komplett offline, alle Daten bleiben auf dem Handy.
 Entstanden als Kopie der Segel-App Törnclip; beide laufen nebeneinander auf `zt77zt.github.io`.
 
 App: https://zt77zt.github.io/skiclip/
@@ -18,6 +18,9 @@ App: https://zt77zt.github.io/skiclip/
 - Ski-Statistik aus der GPX (mit Höhe und Zeit): km auf der Piste, Höhenmeter bergab, Abfahrten (ab 50 Hm),
   Höchsttempo (über 3–5 s gemittelt, GPS-Sprünge über 130 km/h fliegen raus), Zeit auf Ski (ohne Pausen ab 10 min);
   im Gesamtfilm als Summen
+- Optional ein Lied für den ganzen Urlaub (Ausnahme pro Tag möglich): Schläge werden auf dem Gerät gesucht (`src/media/beats.ts`),
+  die Schnitte liegen auf betonten Schlägen (`src/render/beatPlan.ts`), Fotos stehen dann 3 bis 5 s. Jeder Tag setzt dort fort,
+  wo der vorige aufhört, im Gesamtfilm läuft das Lied durch (`src/media/toernSound.ts`)
 - Titelbild (Datum · Skigebiet) und Schlussbild (Highlight und Tagestext) auf Winter-Hintergrund
 - Story-Bild für WhatsApp-Status/Instagram, Teilen und Teilen aus der Galerie (GPX kommt so direkt rein)
 - Filmsprache DE/PL/EN (eigene Texte zweisprachig mit „/“)

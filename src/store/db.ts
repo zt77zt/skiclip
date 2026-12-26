@@ -1,6 +1,7 @@
 import { normalizeRoute, type RouteData } from '../route/gpx';
 import type { FilmLangs } from '../i18n';
 import type { MapStyle } from '../render/routeCard';
+import { toernSongKey, type Song, type SongUse } from '../render/daySong';
 
 /** Gespeicherter Tagesfilm. Das Video liegt als Blob in IndexedDB (auf dem Gerät, nicht im Arbeitsspeicher). */
 export interface DayFilm {
@@ -25,6 +26,8 @@ export interface DayFilm {
   thumb?: string;
   /** Film ausgelagert: Video aus der App gelöscht (liegt nur noch in der Sicherung), alles andere bleibt */
   archived?: boolean;
+  /** Lied, mit dem der Film geschnitten ist, und seine Startstelle */
+  song?: SongUse;
 }
 
 /** Ein Urlaub (im Code noch „Toern“ genannt): mehrere Skitage, die zusammen den Gesamtfilm ergeben. */
@@ -39,7 +42,7 @@ export interface Toern {
 }
 
 const DB_NAME = 'skiclip';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -55,6 +58,8 @@ function db(): Promise<IDBDatabase> {
       }
       // ab Version 2: eigenes Titelbild pro Tag (aus der Galerie, gehört nicht zu den Aufnahmen)
       if (!d.objectStoreNames.contains('titlePhotos')) d.createObjectStore('titlePhotos', { keyPath: 'date' });
+      // ab Version 3: Lieder mit gefundenen Schlägen, pro Urlaub oder Tag
+      if (!d.objectStoreNames.contains('songs')) d.createObjectStore('songs', { keyPath: 'key' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -125,6 +130,7 @@ export async function renameToern(t: Toern, name: string): Promise<void> {
 
 export async function deleteToern(id: string): Promise<void> {
   for (const d of await listDays(id)) await deleteDay(d.id);
+  await deleteSong(toernSongKey(id)).catch(() => {});
   await tx('toerns', 'readwrite', (s) => s.delete(id));
 }
 
@@ -186,4 +192,22 @@ export async function putTitlePhoto(p: TitlePhoto): Promise<void> {
 
 export async function deleteTitlePhoto(date: string): Promise<void> {
   await tx('titlePhotos', 'readwrite', (s) => s.delete(date));
+}
+
+/** So viele Tageslieder bleiben gespeichert. Fertige Tagesfilme enthalten ihr Lied, ältere werden hier nicht mehr gebraucht. */
+const MAX_DAY_SONGS = 20;
+
+export async function getSong(key: string): Promise<Song | null> {
+  return (await tx<Song | undefined>('songs', 'readonly', (s) => s.get(key))) ?? null;
+}
+
+export async function putSong(song: Song): Promise<void> {
+  await tx('songs', 'readwrite', (s) => s.put(song));
+  const days = (await tx<Song[]>('songs', 'readonly', (s) => s.getAll())).filter((x) => x.key.startsWith('day:'));
+  days.sort((a, b) => b.updatedAt - a.updatedAt);
+  for (const old of days.slice(MAX_DAY_SONGS)) await deleteSong(old.key);
+}
+
+export async function deleteSong(key: string): Promise<void> {
+  await tx('songs', 'readwrite', (s) => s.delete(key));
 }

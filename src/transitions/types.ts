@@ -21,5 +21,7 @@ export interface TransitionDef {
   category: TransitionCategory;
   /** Standarddauer in Sekunden. */
   duration: number;
+  /** Fortschritt 0..1, bei dem der Übergang am stärksten wirkt (ohne Angabe: die Mitte). Liegt mit Lied auf dem Schlag. */
+  peak?: number;
   fn: TransitionFn;
 }
