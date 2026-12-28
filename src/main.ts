@@ -22,7 +22,8 @@ import { formatKm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, loadOwner, saveOwner, type OwnerSettings } from './owner';
 import { archiveToernVideos, listDays, requestPersistence, saveDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
-import { initNav, placeResult, setDayInfo } from './ui/nav';
+import { initNav, placeResult, setDayInfo, setHidden } from './ui/nav';
+import { announce, announceChanges, progressMarks } from './ui/announce';
 import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
 import { putToern } from './store/db';
@@ -320,6 +321,8 @@ void toernPanel.refresh();
 let items: Item[] = [];
 let nextId = 1;
 let busy = false;
+/** Beim Start: geteilte Dateien werden noch aus dem Eingangskorb geholt. */
+let inboxLoading = true;
 let aiPanel: AiPanel | null = null;
 let titlePanel: TitleLookPanel | null = null;
 let resultFile: File | null = null;
@@ -417,6 +420,7 @@ async function loadClipInfo(it: Item): Promise<void> {
     console.error(err);
     it.state = 'error';
     it.error = err instanceof Error ? err.message : String(err);
+    announce(`${it.file.name}: ${it.error}`);
   }
   renderList();
 }
@@ -619,6 +623,9 @@ function updateSummary(): void {
     n === 0
       ? 'Noch nichts gewählt. Empfohlen: 3 bis 10 Fotos oder Clips.'
       : `${n} von ${MAX_ITEMS}. Reihenfolge mit ▲ ▼ ändern.`;
+  // Der Hinweis nennt nur den Grund „keine Aufnahmen“, nicht Laden oder laufenden Export
+  setHidden($('media-needed'), n > 0 || busy || inboxLoading || songPanel.pending);
+  setHidden($('title-look'), n === 0);
   renderBtn.disabled = n === 0 || busy || loading || broken || songPanel.pending;
   songPanel.showPlan(null);
   if (n === 0) {
@@ -719,6 +726,8 @@ async function render(preview = false): Promise<void> {
   resultCard.hidden = true;
   progressBox.hidden = false;
   setProgress(0, 'Fotos werden vorbereitet …');
+  announce(`${preview ? 'Die Vorschau' : 'Das Video'} wird erstellt.`);
+  const mark = progressMarks();
   abort = new AbortController();
   const release = await keepAwake();
   let sceneItems: SceneItem[] = [];
@@ -773,11 +782,13 @@ async function render(preview = false): Promise<void> {
     }
     const res = await exportMp4(
       scene,
-      (p) =>
+      (p) => {
+        mark(p.fraction);
         setProgress(
           p.fraction,
           `${preview ? 'Vorschau' : 'Video'} wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.fraction * scene.duration)} von ${fmtDuration(scene.duration)})`,
-        ),
+        );
+      },
       { signal: abort.signal, preview, audio },
     );
     resultKind = preview
@@ -833,6 +844,7 @@ function showResult(blob: Blob, name: string, extra: string): void {
   if (resultKind.kind === 'day') resultSaved = false;
   placeResult(resultKind.kind === 'day' || (resultKind.kind === 'preview' && resultKind.of === 'day') ? 'heute' : 'toern');
   resultCard.hidden = false;
+  if (resultKind.kind !== 'saved') announce(isPreview ? 'Die Vorschau ist fertig.' : resultKind.kind === 'toern' ? 'Der Gesamtfilm ist fertig.' : 'Das Video ist fertig.');
   resultCard.scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -943,6 +955,8 @@ async function renderToern(preview = false): Promise<void> {
   resultCard.hidden = true;
   progressBox.hidden = false;
   setProgress(0, 'Gesamtfilm wird vorbereitet …');
+  announce(`${preview ? 'Die Vorschau' : 'Der Gesamtfilm'} wird erstellt.`);
+  const mark = progressMarks();
   abort = new AbortController();
   const release = await keepAwake();
   let sceneItems: SceneItem[] = [];
@@ -999,11 +1013,13 @@ async function renderToern(preview = false): Promise<void> {
     }
     const res = await exportMp4(
       scene,
-      (p) =>
+      (p) => {
+        mark(p.fraction);
         setProgress(
           p.fraction,
           `${preview ? 'Vorschau' : 'Gesamtfilm'} wird erstellt … ${Math.round(p.fraction * 100)} % (${fmtDuration(p.fraction * scene.duration)} von ${fmtDuration(scene.duration)})`,
-        ),
+        );
+      },
       { signal: abort.signal, audio, target: 'disk', preview },
     );
     resultKind = preview ? { kind: 'preview', of: 'toern' } : { kind: 'toern', name: toern.name, langs: ft.langs };
@@ -1236,6 +1252,9 @@ function hideError(): void {
   errorText.hidden = true;
 }
 
+// Statuszeilen, die ein Screenreader vorlesen soll (Fehler und Ergebnisse)
+announceChanges(['gpx-error', 'share-note', 'ai-status', 'ai-trans-status', 'title-ai-status', 'story-status', 'save-status', 'backup-status', 'ai-settings-status']);
+
 // Optionaler KI-Helfer (wird in Schritt 6 auf Ski umgestellt): erscheint nur mit eigenem API-Schlüssel
 aiPanel = new AiPanel({
   day: readDay,
@@ -1286,7 +1305,10 @@ renderList();
 
 // ---- Teilen aus der Galerie (Web Share Target) ----
 const shareNote = $('share-note');
-void takeSharedFiles();
+void takeSharedFiles().finally(() => {
+  inboxLoading = false;
+  updateSummary();
+});
 /**
  * Holt geteilte Dateien aus dem Eingangskorb: Fotos/Clips in die Liste, GPX in die Route.
  * Fotos und Clips bleiben im Korb, damit ein zweites Teilen (lädt die Seite neu) nichts verliert.

@@ -149,7 +149,7 @@ function stepState(): { day: boolean; media: number; cuts: number; film: boolean
 function setText(el: Element | null, t: string): void {
   if (el && el.textContent !== t) el.textContent = t;
 }
-function setHidden(el: HTMLElement | null, h: boolean): void {
+export function setHidden(el: HTMLElement | null, h: boolean): void {
   if (el && el.hidden !== h) el.hidden = h;
 }
 function setClass(el: Element | null, cls: string, on: boolean): void {

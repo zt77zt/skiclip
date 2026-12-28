@@ -1,6 +1,7 @@
 import { analyzeSong } from '../media/beats';
 import { isToernSong, joinBefore, toernSongKey, toernStart, type Song, type SongPlan } from '../render/daySong';
 import { deleteSong, getSong, putSong, requestPersistence } from '../store/db';
+import { announce } from './announce';
 
 /** Kürzester Rest des Lieds hinter der Startstelle */
 const MIN_REST_SEC = 5;
@@ -176,6 +177,7 @@ export class SongPanel {
     this.analyzing = true;
     this.message = 'Das Lied wird untersucht …';
     this.changed();
+    announce(this.message);
     try {
       const analysis = await analyzeSong(file);
       const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -195,6 +197,7 @@ export class SongPanel {
     } finally {
       this.analyzing = false;
       this.changed();
+      announce(this.q('song-status').textContent ?? '');
     }
   }
 
