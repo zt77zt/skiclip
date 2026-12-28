@@ -243,7 +243,7 @@ export class TitleLookPanel {
     const on = aiAvailable();
     this.aiBtn.hidden = !on;
     this.aiBtn.disabled = this.disabled || this.aiWorking || !navigator.onLine;
-    this.aiBtn.textContent = this.aiWorking ? '✨ Die Bilder werden angeschaut …' : '✨ Titelbild von der KI einstellen';
+    this.aiBtn.textContent = this.aiWorking ? 'Die Bilder werden angeschaut …' : 'Titelbild von der KI einstellen';
     if (!on) {
       this.aiStatus.hidden = true;
       this.aiUndo.hidden = true;
@@ -291,7 +291,7 @@ export class TitleLookPanel {
       this.aiUndo.hidden = false;
       const mood = TITLE_MOODS.find((m) => m.id === suggestion.mood)?.label ?? '';
       const snow = SNOW_LEVELS.find((s) => s.id === suggestion.snow)?.label ?? '';
-      this.sayAi(`✨ ${mood}, Schnee ${snow.toLowerCase()}. ${suggestion.why} (Kosten ${formatCost(costUsd)}). Du kannst alles noch ändern.`);
+      this.sayAi(`${mood}, Schnee ${snow.toLowerCase()}. ${suggestion.why} (Kosten ${formatCost(costUsd)}). Du kannst alles noch ändern.`);
     } catch (err) {
       console.error(err);
       this.sayAi(err instanceof AiError ? err.message : `Fehler: ${err instanceof Error ? err.message : String(err)}`, true);
@@ -312,15 +312,15 @@ export class TitleLookPanel {
       b.setAttribute('aria-label', s.key === OWN_KEY ? 'Eigenes Titelbild' : s.kind === 'clip' ? 'Bild aus diesem Clip' : 'Dieses Foto');
       b.setAttribute('aria-pressed', String(s === chosen));
       if (s.thumbUrl) b.style.backgroundImage = `url("${s.thumbUrl}")`;
-      if (s.kind === 'clip') b.textContent = '🎬';
-      if (s.key === OWN_KEY) b.textContent = '⭐';
+      if (s.kind === 'clip') b.textContent = 'Clip';
+      if (s.key === OWN_KEY) b.textContent = 'Eigenes';
       b.onclick = () => this.set({ source: keyOf(s) });
       return b;
     });
     const add = document.createElement('label');
     add.className = 'title-thumb none' + (this.disabled ? ' disabled' : '');
     add.htmlFor = 'title-own-input';
-    add.textContent = this.own ? '📷 Anderes Foto' : '📷 Aus Galerie';
+    add.textContent = this.own ? 'Anderes Foto' : 'Aus Galerie';
     const none = document.createElement('button');
     none.type = 'button';
     none.className = 'title-thumb none' + (chosen ? '' : ' active');

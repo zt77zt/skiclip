@@ -11,9 +11,9 @@ let bg: BlurredBackground | null = null;
  */
 export type ClipFit = 'pan' | 'center' | 'full';
 export const CLIP_FITS: { id: ClipFit; label: string }[] = [
-  { id: 'pan', label: '↔️ Füllend mit Schwenk' },
-  { id: 'center', label: '⏹️ Füllend, Bildmitte' },
-  { id: 'full', label: '🖼️ Ganzes Bild' },
+  { id: 'pan', label: 'Füllend mit Schwenk' },
+  { id: 'center', label: 'Füllend, Bildmitte' },
+  { id: 'full', label: 'Ganzes Bild' },
 ];
 
 /** Höchste Schwenkgeschwindigkeit in Ausgabepixeln pro Sekunde, damit kurze Clips nicht hetzen. */

@@ -13,9 +13,9 @@ const PRICE_OUT = 0.5 / 1e6;
 
 export type Tone = 'locker' | 'poetisch' | 'knapp';
 export const TONES: { id: Tone; label: string; prompt: string }[] = [
-  { id: 'locker', label: '😄 Locker', prompt: 'locker, herzlich und ein bisschen humorvoll, wie unter Freunden an Bord' },
-  { id: 'poetisch', label: '🌅 Poetisch', prompt: 'stimmungsvoll und bildhaft, aber nicht kitschig' },
-  { id: 'knapp', label: '✂️ Knapp', prompt: 'kurz und sachlich, wie ein guter Logbucheintrag' },
+  { id: 'locker', label: 'Locker', prompt: 'locker, herzlich und ein bisschen humorvoll, wie unter Freunden an Bord' },
+  { id: 'poetisch', label: 'Poetisch', prompt: 'stimmungsvoll und bildhaft, aber nicht kitschig' },
+  { id: 'knapp', label: 'Knapp', prompt: 'kurz und sachlich, wie ein guter Logbucheintrag' },
 ];
 
 export interface AiSettings {

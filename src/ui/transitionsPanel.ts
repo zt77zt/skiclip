@@ -1,6 +1,7 @@
 import { getTransition, STYLES, TRANSITIONS, transitionSeconds, type StyleId } from '../transitions';
 import { emptyPlan, ensureCuts, reroll, type TransitionPlan } from '../transitions/plan';
 import type { SceneCut } from '../render/scene';
+import { icon } from './icons';
 
 const KEY_PREFIX = 'skiclip.transitions.';
 
@@ -65,7 +66,7 @@ export class TransitionsPanel {
     this.renderCuts();
   }
 
-  /** Übernimmt die Vorschläge der KI als festgelegte Übergänge (✋), mit Begründung unter jedem Schnitt. */
+  /** Übernimmt die Vorschläge der KI als festgelegte Übergänge mit Begründung unter jedem Schnitt. */
   applyChoices(picks: { id: string; why: string }[]): void {
     const cuts = this.plan.cuts.map((c) => ({ ...c }));
     picks.forEach((p, i) => {
@@ -157,7 +158,7 @@ export class TransitionsPanel {
         const reset = document.createElement('button');
         reset.type = 'button';
         reset.className = 'icon-btn';
-        reset.textContent = cut?.manual ? '✋' : '🎲';
+        reset.innerHTML = icon(cut?.manual ? 'lock' : 'dice');
         reset.title = cut?.manual ? 'Von Hand gewählt – antippen für Zufall' : 'Zufällig – antippen zum Neu würfeln';
         reset.setAttribute('aria-label', reset.title);
         reset.disabled = this.disabled;
@@ -176,7 +177,7 @@ export class TransitionsPanel {
         if (this.notes[i]) {
           const note = document.createElement('p');
           note.className = 'cut-note hint';
-          note.textContent = `✨ ${this.notes[i]}`;
+          note.textContent = this.notes[i];
           li.append(note);
         }
         return li;

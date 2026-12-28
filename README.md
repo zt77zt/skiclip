@@ -9,6 +9,8 @@ App: https://zt77zt.github.io/skiclip/
 ## Was die App kann (Stand Schritt 2)
 
 - **Heute**: Datum, Skigebiet, Highlight des Tages, eigener Tagestext, GPX der Ski-App
+- „Heute“ führt in vier Schritten durch den Tag: Tag → Aufnahmen → Stil → Film. Es ist immer nur einer zu sehen (`src/ui/nav.ts`),
+  die Android-Zurück-Taste geht genau einen Schritt zurück (`src/ui/navHistory.ts`)
 - 3 bis 10 Fotos und/oder Clips (Handy oder Actioncam), Reihenfolge mit ▲ ▼, Bildunterschrift pro Aufnahme
 - Fotos je 3 s mit sanfter Zoombewegung, Clips in voller Länge, von Hand kürzbar (✂️)
 - Querformat-Clips und -Fotos mit unscharfem Hintergrund (Schwenk, Mitte oder ganz)

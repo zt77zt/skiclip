@@ -22,7 +22,7 @@ import { formatKm, mergeRoutes, type RouteData } from './route/gpx';
 import { contactLine, loadOwner, saveOwner, type OwnerSettings } from './owner';
 import { archiveToernVideos, listDays, requestPersistence, saveDay, type DayFilm } from './store/db';
 import { ToernPanel } from './ui/toernPanel';
-import { initNav, placeResult, setDayInfo, setHidden } from './ui/nav';
+import { initNav, openStep, placeResult, setDayInfo, setHidden, setOnLeave, STEP } from './ui/nav';
 import { announce, announceChanges, progressMarks } from './ui/announce';
 import { exportToern, importToern } from './store/backup';
 import { FilmText, langsLabel, loadDefaultLangs, saveDefaultLangs, thanksUrlFor, type FilmLangs, type Lang } from './i18n';
@@ -75,7 +75,7 @@ function clipLen(it: Item): number {
   return it.trim ? Math.max(0, Math.min(d, it.trim.end) - it.trim.start) : d;
 }
 
-/** Bereich „✂️ Kürzen“ unter einem Clip: Anfang/Ende mit Vorschau. Nie automatisch. */
+/** Bereich „Kürzen“ unter einem Clip: Anfang/Ende mit Vorschau. Nie automatisch. */
 function trimEditor(it: Item): HTMLElement {
   const box = document.createElement('div');
   box.className = 'trim-box';
@@ -142,8 +142,8 @@ function trimEditor(it: Item): HTMLElement {
 }
 
 function clipLabel(it: Item): string {
-  if (it.state !== 'ready') return `Clip ${it.state === 'loading' ? '…' : '⚠️'}`;
-  return it.trim ? `Clip ${fmtDuration(clipLen(it))} ✂️ (von ${fmtDuration(it.duration ?? 0)})` : `Clip ${fmtDuration(it.duration ?? 0)}`;
+  if (it.state !== 'ready') return `Clip ${it.state === 'loading' ? '…' : 'Fehler'}`;
+  return it.trim ? `Clip ${fmtDuration(clipLen(it))} (gekürzt von ${fmtDuration(it.duration ?? 0)})` : `Clip ${fmtDuration(it.duration ?? 0)}`;
 }
 
 /** Wo das Foto auf der Tagesroute liegt (null: nicht zuordenbar oder ausgeschaltet) */
@@ -374,6 +374,11 @@ dayFields.date.addEventListener('change', () => {
 });
 
 initNav();
+setOnLeave(() => {
+  songPanel.stop();
+  resultVideo.pause();
+  for (const v of list.querySelectorAll('video')) v.pause();
+});
 setDayInfo(() => {
   const t = toernPanel.currentToern();
   return t ? { name: t.name.trim(), dates: toernPanel.days().map((d) => d.date) } : null;
@@ -461,7 +466,7 @@ function renderList(): void {
         const tb = document.createElement('button');
         tb.type = 'button';
         tb.className = 'trim-btn';
-        tb.textContent = it.trimOpen ? '✂️ Fertig' : it.trim ? '✂️ Gekürzt – ändern' : '✂️ Kürzen (optional)';
+        tb.textContent = it.trimOpen ? 'Fertig' : it.trim ? 'Gekürzt – ändern' : 'Kürzen (optional)';
         tb.disabled = busy;
         tb.onclick = () => {
           it.trimOpen = !it.trimOpen;
@@ -478,7 +483,7 @@ function renderList(): void {
       if (it.thumbUrl) img.src = it.thumbUrl;
       li.querySelector('.num')!.textContent =
         it.kind === 'photo'
-          ? `${i + 1} · Foto${photoPlaceOf(it) ? ' · 📍 Karte' : ''}`
+          ? `${i + 1} · Foto${photoPlaceOf(it) ? ' · Karte' : ''}`
           : `${i + 1} · ${clipLabel(it)}`;
       const name = li.querySelector<HTMLElement>('.name')!;
       name.textContent = it.state === 'error' ? (it.error ?? 'Fehler') : it.file.name;
@@ -490,7 +495,7 @@ function renderList(): void {
           const row = document.createElement('label');
           row.className = 'map-time';
           const span = document.createElement('span');
-          span.textContent = it.mapTime ? '🕒 Auf der Karte um (von Hand)' : '🕒 Auf der Karte um';
+          span.textContent = it.mapTime ? 'Auf der Karte um (von Hand)' : 'Auf der Karte um';
           const inp = document.createElement('input');
           inp.type = 'time';
           // Aufnahmezeit nur vorbelegen, wenn sie zur GPX passt (sonst leer, damit jede Eingabe zählt)
@@ -832,20 +837,20 @@ function showResult(blob: Blob, name: string, extra: string): void {
   resultCard.dataset.kind = resultKind.kind;
   resultTitle.textContent =
     resultKind.kind === 'toern'
-      ? '✨ Gesamtfilm fertig'
+      ? 'Gesamtfilm fertig'
       : resultKind.kind === 'day'
         ? 'Fertig'
         : resultKind.kind === 'preview'
-          ? resultKind.of === 'day' ? '⚡ Vorschau Tagesfilm' : '⚡ Vorschau Gesamtfilm'
-          : '▶ Gespeicherter Tagesfilm';
+          ? resultKind.of === 'day' ? 'Vorschau Tagesfilm' : 'Vorschau Gesamtfilm'
+          : 'Gespeicherter Tagesfilm';
   saveBox.hidden = resultKind.kind !== 'day';
   saveStatus.textContent = '';
   saveBtn.disabled = false;
   if (resultKind.kind === 'day') resultSaved = false;
-  placeResult(resultKind.kind === 'day' || (resultKind.kind === 'preview' && resultKind.of === 'day') ? 'heute' : 'toern');
   resultCard.hidden = false;
   if (resultKind.kind !== 'saved') announce(isPreview ? 'Die Vorschau ist fertig.' : resultKind.kind === 'toern' ? 'Der Gesamtfilm ist fertig.' : 'Das Video ist fertig.');
-  resultCard.scrollIntoView({ behavior: 'smooth' });
+  const heute = resultKind.kind === 'day' || (resultKind.kind === 'preview' && resultKind.of === 'day');
+  placeResult(heute ? 'heute' : 'toern', () => resultCard.scrollIntoView({ behavior: 'smooth' }));
 }
 
 function showSaved(d: DayFilm): void {
@@ -898,7 +903,7 @@ function startNewDay(): void {
   resultVideo.removeAttribute('src');
   hideError();
   renderList();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  openStep(STEP.day, () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 }
 
 $('new-day-btn').addEventListener('click', startNewDay);
@@ -1316,7 +1321,7 @@ void takeSharedFiles().finally(() => {
 async function takeSharedFiles(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const fresh = params.has('share');
-  if (fresh) history.replaceState(null, '', location.pathname);
+  if (fresh) history.replaceState(history.state, '', location.pathname);
   if (params.get('share') === 'error') {
     showError('Das Teilen hat nicht geklappt. Bitte die Dateien über „Fotos / Clips hinzufügen“ wählen.');
     return;
@@ -1351,7 +1356,8 @@ async function takeSharedFiles(): Promise<void> {
   if (gpx) parts.push('die GPX-Route');
   if (!parts.length) return;
   shareNote.textContent = fresh
-    ? `📥 Aus dem Teilen übernommen: ${parts.join(' und ')}. Du kannst gleich noch mehr teilen, es wird ergänzt.`
-    : `📥 ${parts.join(' und ')} aus dem Teilen (bleiben bis „Neuer Tag“).`;
+    ? `Aus dem Teilen übernommen: ${parts.join(' und ')}. Du kannst gleich noch mehr teilen, es wird ergänzt.`
+    : `${parts.join(' und ')} aus dem Teilen (bleiben bis „Neuer Tag“).`;
   shareNote.hidden = false;
+  if (fresh) openStep(media.length ? STEP.media : STEP.day);
 }
