@@ -56,7 +56,7 @@ export class SongPanel {
         <p id="song-start-text" class="hint"></p>
         <input id="song-start" class="song-start" type="range" min="0" step="0.1" aria-label="Start im Lied" />
         <button id="song-play" class="btn btn-secondary" type="button">▶ Ab hier anhören</button>
-        <button id="song-auto" class="btn btn-secondary" type="button">✨ Startstelle vorschlagen</button>
+        <button id="song-auto" class="btn btn-secondary" type="button">Startstelle vorschlagen</button>
       </div>
       <label class="btn btn-secondary" for="song-toern-input" id="song-toern-pick"></label>
       <input id="song-toern-input" type="file" accept="audio/*" hidden />
@@ -267,7 +267,8 @@ export class SongPanel {
     });
   }
 
-  private stop(): void {
+  /** Anhören beenden (z. B. beim Wechsel des Schritts). */
+  stop(): void {
     if (!this.audio.paused) this.audio.pause();
   }
 
@@ -275,7 +276,7 @@ export class SongPanel {
     const s = this.current();
     const off = this.disabled || this.analyzing;
     const text = (id: string, t: string) => (this.q(id).textContent = t);
-    text('song-toern-pick', this.toernSong ? '🎵 Anderes Lied für den Urlaub' : '🎵 Lied für den Urlaub wählen');
+    text('song-toern-pick', this.toernSong ? 'Anderes Lied für den Urlaub' : 'Lied für den Urlaub wählen');
     text('song-day-pick', this.daySong ? 'Anderes Lied nur für heute' : 'Nur heute ein anderes Lied');
     for (const id of ['song-toern-pick', 'song-day-pick']) this.q(id).classList.toggle('disabled', off);
     // die Ausnahme erst anbieten, wenn es ein Urlaubslied gibt; ein Tageslied muss man immer ändern können
@@ -286,9 +287,9 @@ export class SongPanel {
       this.q<HTMLInputElement | HTMLButtonElement>(id).disabled = off;
     }
     this.q('song-box').hidden = !s;
-    text('song-name', s ? `🎵 ${s.name} · ${isToernSong(s) ? 'für den ganzen Urlaub' : 'nur heute'}` : '');
+    text('song-name', s ? `${s.name} · ${isToernSong(s) ? 'für den ganzen Urlaub' : 'nur heute'}` : '');
     this.q('song-remove').setAttribute('aria-label', s === this.daySong && this.toernSong ? 'Tageslied entfernen, wieder das Lied des Urlaubs nehmen' : 'Lied entfernen');
-    text('song-play', this.audio.paused ? '▶ Ab hier anhören' : '⏹ Anhalten');
+    text('song-play', this.audio.paused ? '▶ Ab hier anhören' : 'Anhalten');
     text(
       'song-status',
       this.message ||

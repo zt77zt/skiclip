@@ -185,7 +185,7 @@ export class AiPanel {
       this.transStatus.classList.toggle('error', error);
       this.transStatus.classList.toggle('hint', !error);
     };
-    say('✨ Die Bilder werden angeschaut …');
+    say('Die Bilder werden angeschaut …');
     try {
       const els = this.host.filmElements();
       const elements = [];
@@ -203,7 +203,7 @@ export class AiPanel {
         toernId: this.host.toernId(),
       });
       this.host.applyTransitions(cuts);
-      say(`${cuts.length} Übergänge gewählt (Kosten ${formatCost(costUsd)}). Sie sind festgelegt (✋), du kannst jeden noch ändern.`);
+      say(`${cuts.length} Übergänge gewählt (Kosten ${formatCost(costUsd)}). Sie sind festgelegt, du kannst jeden noch ändern.`);
     } catch (err) {
       console.error(err);
       say(err instanceof AiError ? err.message : `Fehler: ${err instanceof Error ? err.message : String(err)}`, true);
@@ -242,7 +242,7 @@ export class AiPanel {
   }
 
   private async suggest(): Promise<void> {
-    await this.run('✨ Vorschläge werden geschrieben … (dauert meist 5 bis 15 Sekunden)', async () => {
+    await this.run('Vorschläge werden geschrieben … (dauert meist 5 bis 15 Sekunden)', async () => {
       const media = this.host.media();
       const images: (ImagePart | null)[] = [];
       for (const m of media) {
@@ -283,13 +283,13 @@ export class AiPanel {
     this.pickFiles = files.slice(0, PICK_MAX);
     this.pickUrls = this.pickFiles.map((f) => URL.createObjectURL(f));
     this.renderPicks();
-    await this.run(`📷 ${this.pickFiles.length} Fotos werden angeschaut …`, async () => {
+    await this.run(`${this.pickFiles.length} Fotos werden angeschaut …`, async () => {
       const images: ImagePart[] = [];
       for (let i = 0; i < this.pickFiles.length; i++) {
-        this.show(`📷 Fotos vorbereiten … ${i + 1} von ${this.pickFiles.length}`);
+        this.show(`Fotos vorbereiten … ${i + 1} von ${this.pickFiles.length}`);
         images.push(await imagePart(this.pickFiles[i], 512));
       }
-      this.show('📷 Die KI wählt aus … (dauert meist 10 bis 20 Sekunden)');
+      this.show('Die KI wählt aus … (dauert meist 10 bis 20 Sekunden)');
       const { picks, costUsd } = await (await texts()).pickPhotos(images, this.facts(), this.keywords.value, room, this.host.toernId());
       this.picked = picks.map((p) => p.index);
       for (const p of picks) this.pickWhy.set(p.index, p.why);
@@ -336,7 +336,7 @@ export class AiPanel {
     why.textContent = this.picked.map((i, k) => `${k + 1}. ${this.pickWhy.get(i) || this.pickFiles[i].name}`).join(' · ');
     this.pickGrid.replaceChildren(...cells, ...(this.picked.length ? [why] : []));
     this.pickApply.hidden = this.picked.length === 0;
-    this.pickApply.textContent = `✔️ ${this.picked.length} ${this.picked.length === 1 ? 'Foto' : 'Fotos'} übernehmen`;
+    this.pickApply.textContent = `${this.picked.length} ${this.picked.length === 1 ? 'Foto' : 'Fotos'} übernehmen`;
   }
 
   private applyPicks(): void {
@@ -375,7 +375,7 @@ export class AiPanel {
         row.className = 'lang-row';
         const all = document.createElement('button');
         all.className = 'btn btn-primary small';
-        all.textContent = '✔️ Übernehmen';
+        all.textContent = 'Übernehmen';
         all.onclick = () => this.apply(v, true);
         const only = document.createElement('button');
         only.className = 'btn btn-secondary small';
@@ -400,7 +400,7 @@ export class AiPanel {
       const current = this.host.media().map((m) => m.caption);
       this.host.setCaptions(current.map((c, n) => v.captions[n] || c));
     }
-    this.show('Übernommen. Du kannst die Texte oben und bei den Aufnahmen frei ändern.');
+    this.show('Übernommen. Der Tagestext steht im Schritt „Tag“, die Bildunterschriften stehen oben bei den Aufnahmen. Du kannst alles ändern.');
   }
 
   private doUndo(): void {
@@ -415,7 +415,7 @@ export class AiPanel {
   }
 
   private async fact(): Promise<void> {
-    await this.run('💡 Kurzinfo wird gesucht …', async () => {
+    await this.run('Kurzinfo wird gesucht …', async () => {
       const d = this.host.day();
       const place = d.highlight.trim() || d.area.trim();
       const { fact, sure, costUsd } = await (await texts()).placeFact(place, d.area.trim(), this.host.langs(), this.host.toernId());
@@ -423,19 +423,19 @@ export class AiPanel {
       box.className = 'ai-variant';
       const h = document.createElement('div');
       h.className = 'ai-variant-head';
-      h.textContent = sure ? `💡 Kurzinfo zu ${place} (bitte prüfen)` : `💡 Allgemeine Info, ${place} kennt die KI nicht sicher`;
+      h.textContent = sure ? `Kurzinfo zu ${place} (bitte prüfen)` : `Allgemeine Info, ${place} kennt die KI nicht sicher`;
       const p = document.createElement('p');
       p.className = 'ai-variant-text';
       p.textContent = fact;
       const b = document.createElement('button');
       b.className = 'btn btn-secondary small';
       b.type = 'button';
-      b.textContent = '➕ An den Tagestext anhängen';
+      b.textContent = 'An den Tagestext anhängen';
       b.onclick = () => {
         this.remember();
         const cur = this.host.day().dayText.trim();
         this.host.setDayText((cur ? `${cur} ${fact}` : fact).slice(0, 400));
-        this.show('Angehängt. Der Tagestext darf höchstens 400 Zeichen haben.');
+        this.show('Angehängt. Der Tagestext steht im Schritt „Tag“. Er darf höchstens 400 Zeichen haben.');
       };
       box.append(h, p, b);
       this.variantsBox.replaceChildren(box);
@@ -444,7 +444,7 @@ export class AiPanel {
   }
 
   private async translate(): Promise<void> {
-    await this.run('🌐 Texte werden übersetzt …', async () => {
+    await this.run('Texte werden übersetzt …', async () => {
       const day = this.host.day();
       const media = this.host.media();
       const before = [day.dayText, ...media.map((m) => m.caption)];
@@ -453,7 +453,7 @@ export class AiPanel {
       this.remember();
       this.host.setDayText(out[0]);
       this.host.setCaptions(out.slice(1));
-      return `Übersetzt (Kosten ${formatCost(costUsd)}). Bitte kurz gegenlesen.`;
+      return `Übersetzt (Kosten ${formatCost(costUsd)}). Bitte kurz gegenlesen, auch den Tagestext im Schritt „Tag“.`;
     });
   }
 }

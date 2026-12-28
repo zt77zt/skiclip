@@ -18,18 +18,19 @@
       <div class="view" data-view="heute">
         <div class="view-home">
         <nav class="steps" id="steps" aria-label="Schritte">
-          <button type="button" class="step" data-go="sec-day"><b>📅</b><span id="step-day-label">Tag</span></button>
-          <button type="button" class="step" data-go="sec-media"><b>📷</b><span id="step-media-label">Aufnahmen</span></button>
-          <button type="button" class="step" data-go="sec-trans"><b>✨</b><span id="step-trans-label">Übergänge</span></button>
-          <button type="button" class="step" data-go="sec-render"><b>🎬</b><span>Film</span></button>
+          <button type="button" class="step" data-step="0"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="step-label">Tag</span><span class="step-ok" hidden>✓<span class="sr-only"> erledigt</span></span></button>
+          <button type="button" class="step" data-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg><span class="step-label">Aufnahmen</span><span class="step-ok" hidden>✓<span class="sr-only"> erledigt</span></span></button>
+          <button type="button" class="step" data-step="2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="3"/><circle cx="9" cy="17" r="3"/></svg><span class="step-label">Stil</span><span class="step-ok" hidden>✓<span class="sr-only"> erledigt</span></span></button>
+          <button type="button" class="step" data-step="3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg><span class="step-label">Film</span><span class="step-ok" hidden>✓<span class="sr-only"> erledigt</span></span></button>
         </nav>
-        <section class="card step-sec" id="sec-day" data-step="day">
+        <div class="step-page" data-page="0">
+        <section class="card" id="sec-day">
         <div class="card-head">
           <div class="day-head"><h2 id="day-title">Der Tag</h2><p id="day-sub" class="hint" hidden></p></div>
-          <button id="new-day-btn" class="btn btn-secondary small" type="button">🆕 Neuer Tag</button>
+          <button id="new-day-btn" class="btn btn-secondary small" type="button">Neuer Tag</button>
         </div>
         <div class="field">Route (GPX aus deiner Ski-App)
-          <label class="btn btn-secondary" for="gpx-input">🗺️ GPX-Datei laden</label>
+          <label class="btn btn-secondary" for="gpx-input">GPX-Datei laden</label>
           <input id="gpx-input" type="file" hidden />
           <p id="gpx-status" class="hint" hidden></p>
           <p id="gpx-error" class="error" hidden></p>
@@ -57,15 +58,18 @@
         </label>
       </section>
 
-      <section class="card step-sec" id="sec-media" data-step="media">
+      </div>
+
+      <div class="step-page" data-page="1" hidden>
+      <section class="card" id="sec-media">
         <h2>Fotos und Clips wählen</h2>
-        <label class="btn btn-primary" for="file-input">📷 Fotos / Clips hinzufügen</label>
+        <label class="btn btn-primary" for="file-input">Fotos / Clips hinzufügen</label>
         <input id="file-input" type="file" accept="image/*,video/*" multiple hidden />
         <p class="share-note" id="share-note" hidden></p>
         <p class="hint" id="count-hint">Noch nichts gewählt. Empfohlen: 3 bis 10 Fotos oder Clips.</p>
         <ol id="photo-list" class="photo-list"></ol>
         <div class="title-look" id="title-look" hidden>
-          <h3>🎬 Titelbild</h3>
+          <h3>Titelbild</h3>
           <div class="title-look-grid">
             <canvas id="title-preview" class="title-preview" width="270" height="480" aria-label="Vorschau Titelbild"></canvas>
             <button id="title-play" class="btn btn-secondary small" type="button">▶ Titel ansehen</button>
@@ -75,9 +79,9 @@
             <input id="title-own-input" type="file" accept="image/*" hidden />
             <button id="title-own-remove" class="btn btn-secondary small" type="button" hidden>✕ Eigenes Titelbild löschen</button>
           </div>
-          <button id="title-ai" class="btn btn-secondary" type="button" hidden>✨ Titelbild von der KI einstellen</button>
+          <button id="title-ai" class="btn btn-secondary" type="button" hidden>Titelbild von der KI einstellen</button>
           <p id="title-ai-status" class="hint" hidden></p>
-          <button id="title-ai-undo" class="btn btn-secondary small" type="button" hidden>↩️ Rückgängig</button>
+          <button id="title-ai-undo" class="btn btn-secondary small" type="button" hidden>Rückgängig</button>
           <div class="field">Farbstimmung
             <div id="title-moods" class="seg" role="group" aria-label="Farbstimmung"></div>
           </div>
@@ -88,8 +92,8 @@
         </div>
       </section>
 
-      <section class="card" id="ai-card" hidden>
-        <h2>✨ KI-Helfer</h2>
+      <details class="card" id="ai-card" hidden>
+        <summary>KI-Helfer</summary>
         <label class="field">Stichworte zum Tag (optional)
           <textarea id="ai-keywords" rows="2" maxlength="300" placeholder="z. B. Neuschnee, Sonne, Einkehr auf der Hütte"></textarea>
         </label>
@@ -97,35 +101,41 @@
           <select id="ai-tone" class="wide-select"></select>
         </label>
         <div class="field">Fotoauswahl
-          <label class="btn btn-secondary" for="ai-pick-input" id="ai-pick-label">📷 Bis zu 30 Fotos zur Auswahl laden</label>
+          <label class="btn btn-secondary" for="ai-pick-input" id="ai-pick-label">Bis zu 30 Fotos zur Auswahl laden</label>
           <input id="ai-pick-input" type="file" accept="image/*" multiple hidden />
           <div id="ai-pick-grid" class="ai-pick-grid"></div>
-          <button id="ai-pick-apply" class="btn btn-primary" type="button" hidden>✔️ Ausgewählte übernehmen</button>
+          <button id="ai-pick-apply" class="btn btn-primary" type="button" hidden>Ausgewählte übernehmen</button>
         </div>
-        <button id="ai-suggest" class="btn btn-primary" type="button">✨ Texte vorschlagen</button>
-        <button id="ai-translate" class="btn btn-secondary" type="button" hidden>🌐 Texte in die zweite Sprache übersetzen</button>
-        <button id="ai-fact" class="btn btn-secondary" type="button">💡 Kurzinfo zum Highlight</button>
+        <button id="ai-suggest" class="btn btn-primary" type="button">Texte vorschlagen</button>
+        <button id="ai-translate" class="btn btn-secondary" type="button" hidden>Texte in die zweite Sprache übersetzen</button>
+        <button id="ai-fact" class="btn btn-secondary" type="button">Kurzinfo zum Highlight</button>
         <p id="ai-status" class="hint" hidden></p>
         <div id="ai-variants" class="ai-variants"></div>
-        <button id="ai-undo" class="btn btn-secondary" type="button" hidden>↩️ Rückgängig</button>
-      </section>
+        <button id="ai-undo" class="btn btn-secondary" type="button" hidden>Rückgängig</button>
+      </details>
 
+      </div>
+
+      <div class="step-page" data-page="2" hidden>
       <section class="card" id="song-card">
-        <h2>🎵 Musik</h2>
+        <h2>Musik</h2>
         <div id="song-panel"></div>
       </section>
 
-      <section class="card step-sec" id="sec-trans" data-step="trans">
+      <section class="card" id="sec-trans">
         <h2>Übergänge</h2>
         <div class="seg" id="style-buttons" role="group" aria-label="Stil"></div>
-        <button id="reroll-btn" class="btn btn-secondary">🎲 Neu würfeln</button>
-        <button id="ai-trans" class="btn btn-secondary" type="button" hidden>✨ Passend zu den Bildern wählen (KI)</button>
+        <button id="reroll-btn" class="btn btn-secondary">Neu würfeln</button>
+        <button id="ai-trans" class="btn btn-secondary" type="button" hidden>Passend zu den Bildern wählen (KI)</button>
         <p id="ai-trans-status" class="hint" hidden></p>
         <ol id="cut-list" class="cut-list"></ol>
-        <p class="hint">Antippen und wählen, um einen Übergang festzulegen (✋). Festgelegte bleiben beim Würfeln erhalten, 🎲 gibt sie wieder frei. Die Auswahl wird pro Tag gespeichert.</p>
+        <p class="hint">Antippen und wählen, um einen Übergang festzulegen (Schloss). Festgelegte bleiben beim Würfeln erhalten. Ein Tipp auf das Schloss gibt sie wieder frei. Die Auswahl wird pro Tag gespeichert.</p>
       </section>
 
-      <section class="card step-sec" id="sec-render" data-step="film">
+      </div>
+
+      <div class="step-page" data-page="3" hidden>
+      <section class="card" id="sec-render">
         <h2>Video erstellen</h2>
         <p class="hint" id="length-hint">Fotos je 3 s, Clips in voller Länge. Hochformat 1080 × 1920, ohne Ton.</p>
         <div class="lang-row">
@@ -138,21 +148,21 @@
         </div>
         <p class="hint" id="lang-hint"></p>
         <label class="field">Kartenstil
-          <select id="map-style" class="wide-select"><option value="schnee">❄️ Schnee (hell)</option><option value="nacht">🌙 Nacht (dunkel)</option></select>
+          <select id="map-style" class="wide-select"><option value="schnee">Schnee (hell)</option><option value="nacht">Nacht (dunkel)</option></select>
         </label>
-        <label class="check"><input type="checkbox" id="map-photos" checked /> 📍 Fotos auf der Karte zeigen</label>
+        <label class="check"><input type="checkbox" id="map-photos" checked /> Fotos auf der Karte zeigen</label>
         <p class="hint" id="map-photos-hint">Fotos poppen an der Stelle auf, an der sie entstanden sind (nach Aufnahmezeit und GPX).</p>
         <div id="media-needed" class="share-note media-needed" hidden>
           <p>Füge zuerst Fotos oder Clips hinzu</p>
-          <button class="btn btn-secondary small" type="button" data-go="sec-media">Zu den Aufnahmen</button>
+          <button class="btn btn-secondary small" type="button" data-step="1">Zu den Aufnahmen</button>
         </div>
-        <button id="render-btn" class="btn btn-primary" disabled>🎬 Video erstellen</button>
-        <button id="preview-btn" class="btn btn-secondary" type="button" disabled>⚡ Schnelle Vorschau</button>
+        <button id="render-btn" class="btn btn-primary" disabled>Video erstellen</button>
+        <button id="preview-btn" class="btn btn-secondary" type="button" disabled>Schnelle Vorschau</button>
         <p class="hint">Die Vorschau zeigt den ganzen Film in halber Auflösung und etwas ruckeliger, ist dafür viel schneller fertig. Nur zum Anschauen, sie wird nicht gespeichert.</p>
         <div class="story-box" id="story-box">
-          <h3>📸 Story-Bild</h3>
+          <h3>Story-Bild</h3>
           <p class="hint">Ein Standbild für WhatsApp-Status oder Instagram: dein Foto, darauf Datum, Skigebiet, Route und Zahlen des Tages. Geht ohne Video.</p>
-          <button id="story-btn" class="btn btn-secondary" type="button" disabled>📸 Story-Bild erstellen</button>
+          <button id="story-btn" class="btn btn-secondary" type="button" disabled>Story-Bild erstellen</button>
           <div id="story-out" hidden>
             <img id="story-img" class="story-img" alt="Story-Bild" />
             <div class="story-pick">
@@ -160,14 +170,15 @@
               <span id="story-which" class="hint"></span>
               <button id="story-next" class="btn btn-secondary" type="button" aria-label="Nächstes Foto">▶</button>
             </div>
-            <button id="story-download" class="btn btn-primary" type="button">⬇️ Bild speichern</button>
-            <button id="story-share" class="btn btn-secondary" type="button">📤 Teilen (WhatsApp-Status, Instagram …)</button>
+            <button id="story-download" class="btn btn-primary" type="button">Bild speichern</button>
+            <button id="story-share" class="btn btn-secondary" type="button">Teilen (WhatsApp-Status, Instagram …)</button>
           </div>
           <p id="story-status" class="hint"></p>
         </div>
       </section>
 
       <div id="heute-result-slot"></div>
+      </div>
         </div>
       </div>
       <div class="view" data-view="toern" hidden>
@@ -202,7 +213,7 @@
             <span id="music-name"></span>
             <button id="music-remove" class="icon-btn" aria-label="Musik entfernen">✕</button>
           </div>
-          <p class="hint">Meist nicht nötig: Das Lied des Urlaubs (Heute → Musik) läuft von selbst durch. Eine Musik von hier läuft stattdessen bei Titel, Route, Abspann und an Tagen ohne Lied.</p>
+          <p class="hint">Meist nicht nötig: Das Lied des Urlaubs (Heute → Stil) läuft von selbst durch. Eine Musik von hier läuft stattdessen bei Titel, Route, Abspann und an Tagen ohne Lied.</p>
         </div>
         <label class="check"><input type="checkbox" id="thanks-toggle" /> Abspann mit Webseite und QR-Code zur Dankeseite</label>
         <p class="hint">Standardmäßig aus. Name, Webseite und Dankeseite stellst du unter „Mehr → Über mich“ ein.</p>
@@ -266,17 +277,17 @@
       <h2 id="result-title">Fertig</h2>
       <video id="result-video" controls playsinline loop></video>
       <p id="result-info" class="hint"></p>
-      <p id="preview-note" class="share-note" hidden>⚡ Das ist die Vorschau in halber Auflösung. Passt alles, dann „🎬 Video erstellen“ bzw. „🎬 Gesamtfilm erstellen“ für den fertigen Film. <span id="preview-silent" hidden>Die Vorschau des Gesamtfilms ist ohne Ton.</span></p>
-      <button id="download-btn" class="btn btn-primary">⬇️ Auf dem Handy speichern</button>
+      <p id="preview-note" class="share-note" hidden>Das ist die Vorschau in halber Auflösung. Passt alles, dann „Video erstellen“ bzw. „Gesamtfilm erstellen“ für den fertigen Film. <span id="preview-silent" hidden>Die Vorschau des Gesamtfilms ist ohne Ton.</span></p>
+      <button id="download-btn" class="btn btn-primary">Auf dem Handy speichern</button>
       <p class="hint" id="download-hint">Landet im Ordner „Download“. In Google Fotos: Sammlungen → Auf diesem Gerät → Download.</p>
-      <button id="share-btn" class="btn btn-secondary">📤 Teilen (WhatsApp, Drive …)</button>
+      <button id="share-btn" class="btn btn-secondary">Teilen (WhatsApp, Drive …)</button>
       <div id="save-box" class="save-box">
         <h3>Für den Gesamtfilm aufheben</h3>
         <label class="field">Urlaub
           <select id="save-toern"></select>
         </label>
         <input id="save-new-name" type="text" maxlength="60" placeholder="Name des neuen Urlaubs, z. B. Dolomiten 2027" hidden />
-        <button id="save-btn" class="btn btn-primary">💾 Tagesfilm im Urlaub speichern</button>
+        <button id="save-btn" class="btn btn-primary">Tagesfilm im Urlaub speichern</button>
         <p id="save-status" class="hint"></p>
       </div>
     </section>
@@ -293,7 +304,10 @@
 
     <p id="live-status" class="sr-only" role="status"></p>
 
-    <button id="fab-render" class="fab" type="button" hidden>🎬 Film erstellen</button>
+    <div id="step-nav" class="step-nav">
+      <button id="step-back" class="btn btn-secondary" type="button" hidden>Zurück</button>
+      <button id="step-next" class="btn btn-primary" type="button">Weiter: Aufnahmen</button>
+    </div>
     <nav class="tabbar" id="tabbar" aria-label="Bereiche">
       <button type="button" data-tab="heute" class="on"><span class="pill"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/></svg></span>Heute</button>
       <button type="button" data-tab="toern"><span class="pill"><svg viewBox="0 0 24 24"><path d="M3 19l6-10 4 6 3-4 5 8z"/></svg></span>Urlaub</button>

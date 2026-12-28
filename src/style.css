@@ -41,19 +41,24 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 /* Schritte im Bereich Heute */
 .steps { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: -12px -12px 0; padding: 10px 12px;
   background: var(--bg); box-shadow: 0 6px 12px -8px rgba(0,0,0,0.6); }
-.step { display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px; border: 1px solid transparent; background: var(--card);
-  color: var(--muted); font: inherit; font-size: 0.72rem; padding: 7px 2px; min-height: 56px; cursor: pointer; }
-.step b { font-size: 1.05rem; color: var(--fg); }
-.step span { text-align: center; line-height: 1.2; }
-.step.done b { color: #7fe0a5; }
-.step.on { border-color: var(--accent); background: #1d3e60; }
-.step.on b { color: var(--accent); }
-.step-sec { scroll-margin-top: 90px; }
-.view[data-view="heute"] .view-home { padding-bottom: 72px; }
+.step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px; border: 1px solid transparent; background: var(--card);
+  color: var(--muted); font: inherit; font-size: 0.72rem; padding: 7px 2px; min-height: 56px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.step svg, .ico { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.step-label { text-align: center; line-height: 1.2; }
+.step-ok { position: absolute; top: 4px; right: 10px; color: #7fe0a5; font-size: 0.8rem; font-weight: 800; }
+.step.on { border-color: var(--accent); background: #1d3e60; color: var(--accent); }
+.step-page { display: grid; gap: 14px; }
+.step-page > * { min-width: 0; }
+.step-page h2:focus, .step-page summary:focus { outline: none; }
 
-/* schwebender Knopf */
-.fab { position: fixed; right: 16px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 25; border: 0; border-radius: 18px; padding: 0 22px; min-height: 58px;
-  background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 800; font-size: 1.05rem; box-shadow: 0 8px 22px rgba(0,0,0,0.5); cursor: pointer; }
+/* Zurück / Weiter */
+.step-nav { position: fixed; left: 0; right: 0; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 25; display: flex; gap: 10px; max-width: 640px; margin: 0 auto;
+  padding: 10px 12px; background: var(--bg); box-shadow: 0 -6px 12px -8px rgba(0,0,0,0.6); }
+.step-nav .btn { margin: 0; min-height: 54px; }
+.step-nav #step-back { flex: 0 0 36%; }
+.step-nav:not([hidden]) ~ .tabbar { border-top-color: transparent; }
+body.with-steps { padding-bottom: calc(158px + env(safe-area-inset-bottom)); }
+body.with-steps .statusbar { bottom: calc(158px + env(safe-area-inset-bottom)); }
 
 /* Kacheln und Unterseiten */
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -383,7 +388,12 @@ body.so-open { overflow: hidden; }
 .title-thumb { flex: 0 0 auto; width: 72px; height: 96px; border-radius: 10px; border: 3px solid transparent;
   background: #0e2740 center / cover no-repeat; color: var(--fg); font: inherit; font-size: 1.2rem; cursor: pointer;
   display: flex; align-items: flex-end; justify-content: flex-end; padding: 4px; }
+.title-thumb:not(.none) { font-size: 0.75rem; font-weight: 700; text-shadow: 0 0 4px #000, 0 0 4px #000; }
 .title-thumb.none { align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; text-align: center; border-color: #2c5378; }
 .title-thumb.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
 .title-thumb:disabled, .title-thumb.disabled { opacity: 0.5; pointer-events: none; }
 .seg4 { grid-template-columns: repeat(4, 1fr); }
+
+/* KI-Helfer: zugeklappt, Pfeil zeigt den Zustand */
+#ai-card > summary::after { content: '›'; margin-left: auto; font-size: 1.5rem; line-height: 1; color: var(--muted); transition: transform 0.2s; }
+#ai-card[open] > summary::after { transform: rotate(90deg); }

@@ -1,28 +1,28 @@
 /**
  * Navigation: Leiste unten mit drei Bereichen (Heute, Urlaub, Mehr), Unterseiten (Panels)
- * per Kachel, Schritt-Kacheln im Bereich Heute und schwebender Knopf „Film erstellen“.
+ * per Kachel und die vier Schritte im Bereich Heute (Tag, Aufnahmen, Stil, Film), immer einer sichtbar.
  *
  * Panels sind <details class="panel">: geöffnet = sichtbar. So feuern die vorhandenen
  * toggle-Handler der Panels (z. B. Sicherung) wie vorher beim Aufklappen.
  *
- * Zurück-Taste (Android): Unterseite → Bereich → Heute → App verlassen.
+ * Schritte werden nur ein- und ausgeblendet, Eingaben bleiben also erhalten.
+ * Zurück-Taste (Android): siehe navHistory.ts.
  */
-export type Tab = 'heute' | 'toern' | 'mehr';
+import { LAST_STEP, NavHistory, type NavState, type Tab } from './navHistory';
+
 const TABS: Tab[] = ['heute', 'toern', 'mehr'];
 const TITLES: Record<Tab, string> = { heute: 'Skiclip', toern: 'Urlaub', mehr: 'Mehr' };
-
-interface NavState {
-  tab: Tab;
-  panel: string | null;
-  depth: number;
-}
+export const STEP = { day: 0, media: 1, style: 2, film: 3 } as const;
+const STEP_NAMES = ['Tag', 'Aufnahmen', 'Stil', 'Film'];
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const $$ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) =>
   [...root.querySelectorAll(sel)] as T[];
 
-let state: NavState = { tab: 'heute', panel: null, depth: 0 };
-let afterPop: (() => void) | null = null;
+let nav: NavHistory;
+/** zuletzt angezeigter Zustand */
+let state: NavState = { tab: 'heute', panel: null, step: 0 };
+let onLeave: () => void = () => undefined;
 const homeScroll: Partial<Record<Tab, number>> = {};
 
 function view(tab: Tab): HTMLElement {
@@ -41,94 +41,75 @@ function updateHeader(): void {
   setText(title, state.tab === 'toern' && name ? name : TITLES[state.tab]);
   const chip = $<HTMLButtonElement>('#toern-chip');
   setHidden(chip, !name || state.tab === 'toern' || state.tab === 'mehr');
-  setText(chip, `⛷️ ${name}`);
+  setText(chip, name);
 }
 
 /** Zustand anzeigen (ohne Verlauf zu ändern). */
 function apply(next: NavState): void {
   const prev = state;
-  if (prev.tab !== next.tab || prev.panel !== next.panel) {
+  const moved = prev.tab !== next.tab || prev.panel !== next.panel || prev.step !== next.step;
+  const newStep = next.tab === 'heute' && prev.step !== next.step;
+  if (moved) {
     if (!prev.panel) homeScroll[prev.tab] = window.scrollY;
+    onLeave();
   }
+  if (newStep) homeScroll.heute = 0;
   state = next;
-  for (const t of TABS) view(t).hidden = t !== next.tab;
-  for (const b of $$<HTMLButtonElement>('#tabbar [data-tab]')) b.classList.toggle('on', b.dataset.tab === next.tab);
+  for (const t of TABS) setHidden(view(t), t !== next.tab);
+  for (const b of $$<HTMLButtonElement>('#tabbar [data-tab]')) setClass(b, 'on', b.dataset.tab === next.tab);
   const v = view(next.tab);
-  const home = $('.view-home', v);
-  home.hidden = !!next.panel;
+  setHidden($('.view-home', v), !!next.panel);
   for (const p of $$<HTMLDetailsElement>('details.panel', v)) {
     const open = p.id === next.panel;
     if (p.open !== open) p.open = open;
   }
+  showStep(next);
   updateHeader();
-  updateFab();
   window.scrollTo({ top: next.panel ? 0 : (homeScroll[next.tab] ?? 0), behavior: 'instant' as ScrollBehavior });
-}
-
-export function openTab(tab: Tab): void {
-  if (tab === state.tab && state.panel) {
-    history.back();
-    return;
+  if (newStep) {
+    // Überschrift des neuen Schritts fokussieren, damit TalkBack ihn ansagt
+    const h = $(`.step-page[data-page="${next.step}"] h2`);
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
   }
-  if (tab === state.tab) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    return;
+}
+
+function showStep(s: NavState): void {
+  for (const p of $$('.step-page')) setHidden(p, p.dataset.page !== String(s.step));
+  for (const b of $$('#steps .step')) {
+    const on = b.dataset.step === String(s.step);
+    setClass(b, 'on', on);
+    if (on) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
   }
-  const target = tab === 'heute' ? 0 : 1;
-  const go = () => {
-    if (target === 0) apply({ tab, panel: null, depth: 0 });
-    else if (state.depth === 0) {
-      const s = { tab, panel: null, depth: 1 };
-      history.pushState(s, '');
-      apply(s);
-    } else {
-      const s = { tab, panel: null, depth: 1 };
-      history.replaceState(s, '');
-      apply(s);
-    }
-  };
-  const back = state.depth - target;
-  if (back > 0 && (target === 0 || state.panel)) {
-    afterPop = go;
-    history.go(-(target === 0 ? state.depth : state.depth - 1));
-  } else go();
+  const heute = s.tab === 'heute';
+  setHidden($('#step-nav'), !heute);
+  setClass(document.body, 'with-steps', heute);
+  setHidden($('#step-back'), s.step === 0);
+  setHidden($('#step-next'), s.step === LAST_STEP);
+  setText($('#step-next'), `Weiter: ${STEP_NAMES[s.step + 1] ?? ''}`);
 }
 
-export function openPanel(id: string): void {
-  const s = { tab: state.tab, panel: id, depth: state.depth + 1 };
-  history.pushState(s, '');
-  apply(s);
+/** Schritt in „Heute“ zeigen, auch aus einem anderen Bereich. then läuft, sobald er zu sehen ist. */
+export function openStep(step: number, then?: () => void): void {
+  nav.step(step, then);
 }
 
-/** Weitere Ebene innerhalb einer Unterseite; die Zurück-Taste kehrt zurück. */
-export function pushSub(extra: Record<string, unknown>): void {
-  const s = { tab: state.tab, panel: state.panel, depth: state.depth + 1, ...extra };
-  history.pushState(s, '');
-  state = s;
-  window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+/** Wird vor jedem Wechsel von Schritt, Bereich oder Unterseite gerufen (z. B. Lied anhalten). */
+export function setOnLeave(fn: () => void): void {
+  onLeave = fn;
 }
 
-/** Unterseite in einem anderen Bereich öffnen (z. B. aus Heute in Mehr → KI-Helfer) */
-export function openPanelIn(tab: Tab, id: string, then?: () => void): void {
-  if (state.tab === tab && state.panel === id) {
-    then?.();
-    return;
-  }
-  openTab(tab);
-  // openTab kann über history.go asynchron springen
-  setTimeout(() => {
-    openPanel(id);
-    then?.();
-  }, 60);
-}
-
-/** Ergebnis-Karte (Video) dort zeigen, wo sie hingehört: Tagesfilm in Heute, sonst im Urlaub. */
-export function placeResult(where: 'heute' | 'toern'): void {
+/** Ergebnis-Karte (Video) dort zeigen, wo sie hingehört: Tagesfilm im Schritt Film, sonst im Urlaub. */
+export function placeResult(where: 'heute' | 'toern', then: () => void): void {
   const card = document.getElementById('result-card');
   const slot = document.getElementById(where === 'heute' ? 'heute-result-slot' : 'toern-result-slot');
   if (card && slot && card.parentElement !== slot) slot.append(card);
-  if (where === 'toern') homeScroll.toern = 0;
-  if (state.tab !== where || state.panel) openTab(where);
+  if (where === 'heute') nav.step(STEP.film, then);
+  else {
+    homeScroll.toern = 0;
+    nav.tab('toern', then);
+  }
 }
 
 // ---- Schritte im Bereich Heute ----
@@ -178,20 +159,19 @@ export function dayNumber(date: string, info: DayInfo): { n: number | null; hint
 
 function updateSteps(): void {
   const s = stepState();
-  const set = (go: string, done: boolean, icon: string, label?: string) => {
-    const b = $(`#steps [data-go="${go}"]`);
-    setClass(b, 'done', done);
-    setText($('b', b), done ? '✓' : icon);
-    if (label !== undefined) setText($('span', b), label);
+  const set = (step: number, done: boolean, label: string) => {
+    const b = $(`#steps [data-step="${step}"]`);
+    setHidden($('.step-ok', b), !done);
+    setText($('.step-label', b), label);
   };
   const date = (document.getElementById('day-date') as HTMLInputElement | null)?.value ?? '';
   const info = dayInfo();
   const { n, hint } = dayNumber(date, info);
   const dayLabel = n ? `Tag ${n}` : 'Tag';
-  set('sec-day', s.day, '📅', dayLabel);
-  set('sec-media', s.media > 0, '📷', s.media > 0 ? `${s.media} ${s.media === 1 ? 'Aufnahme' : 'Aufnahmen'}` : 'Aufnahmen');
-  set('sec-trans', s.cuts > 0, '✨', s.cuts > 0 ? `${s.cuts} ${s.cuts === 1 ? 'Übergang' : 'Übergänge'}` : 'Übergänge');
-  set('sec-render', s.film, '🎬');
+  set(STEP.day, s.day, dayLabel);
+  set(STEP.media, s.media > 0, s.media > 0 ? `${s.media} ${s.media === 1 ? 'Aufnahme' : 'Aufnahmen'}` : 'Aufnahmen');
+  set(STEP.style, s.cuts > 0, 'Stil');
+  set(STEP.film, s.film, 'Film');
   setText(document.getElementById('day-title'), n ? `Tag ${n}` : 'Der Tag');
   const sub = document.getElementById('day-sub');
   setText(sub, hint);
@@ -203,22 +183,12 @@ function updateSteps(): void {
   );
 }
 
-let renderVisible = false;
-let resultVisible = false;
-function updateFab(): void {
-  const fab = $<HTMLButtonElement>('#fab-render');
-  const render = document.getElementById('render-btn') as HTMLButtonElement | null;
-  const busy = !document.getElementById('progress-box')?.hidden;
-  setHidden(fab, state.tab !== 'heute' || !!state.panel || !render || render.disabled || renderVisible || resultVisible || busy);
-}
-
 let raf = 0;
 function schedule(): void {
   if (raf) return;
   raf = requestAnimationFrame(() => {
     raf = 0;
     updateSteps();
-    updateFab();
     updateHeader();
     syncTiles();
   });
@@ -236,63 +206,34 @@ function syncTiles(): void {
 }
 
 export function initNav(): void {
-  history.replaceState(state, '');
-  window.addEventListener('popstate', (e) => {
-    const s = (e.state as NavState | null) ?? { tab: 'heute', panel: null, depth: 0 };
-    apply(s);
-    const f = afterPop;
-    afterPop = null;
-    f?.();
-  });
-  for (const b of $$<HTMLButtonElement>('#tabbar [data-tab]')) b.onclick = () => openTab(b.dataset.tab as Tab);
+  // die Scrollstelle setzt apply(), sonst springt Chrome beim Zurück an die alte
+  history.scrollRestoration = 'manual';
+  nav = new NavHistory(history, apply);
+  window.addEventListener('popstate', (e) => nav.popped(e.state));
+  for (const b of $$<HTMLButtonElement>('#tabbar [data-tab]')) {
+    b.onclick = () => {
+      if (nav.busy) return;
+      const tab = b.dataset.tab as Tab;
+      if (tab === state.tab && !state.panel) window.scrollTo({ top: 0, behavior: 'smooth' });
+      else nav.tab(tab);
+    };
+  }
   document.addEventListener('click', (e) => {
-    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-open],[data-back],[data-go]');
-    if (!el) return;
-    if (el.dataset.open) openPanel(el.dataset.open);
-    else if (el.hasAttribute('data-back')) history.back();
-    else if (el.dataset.go) {
-      const sec = document.getElementById(el.dataset.go);
-      const bar = document.getElementById('steps');
-      if (sec) window.scrollTo({ top: sec.getBoundingClientRect().top + window.scrollY - (bar?.offsetHeight ?? 0) - 8, behavior: 'smooth' });
-    }
+    const el = (e.target as HTMLElement).closest<HTMLElement>('[data-open],[data-back],[data-step]');
+    if (!el || nav.busy) return;
+    if (el.dataset.open) nav.panel(el.dataset.open);
+    else if (el.hasAttribute('data-back')) nav.back();
+    else if (el.dataset.step) nav.step(Number(el.dataset.step));
   });
+  $('#step-back').onclick = () => nav.back();
+  $('#step-next').onclick = () => {
+    if (!nav.busy && state.step < LAST_STEP) nav.step(state.step + 1);
+  };
   // Summary der Panels nicht als Klappschalter benutzen
   for (const p of $$<HTMLDetailsElement>('details.panel')) {
     $('summary', p)?.addEventListener('click', (e) => e.preventDefault());
   }
-  $<HTMLButtonElement>('#toern-chip').onclick = () => openTab('toern');
-  $<HTMLButtonElement>('#fab-render').onclick = () => {
-    (document.getElementById('render-btn') as HTMLButtonElement | null)?.click();
-    updateFab();
-  };
-
-  // aktiven Schritt markieren und Film-Knopf ausblenden, solange „Video erstellen“ zu sehen ist
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const en of entries) {
-        if ((en.target as HTMLElement).id === 'sec-render') renderVisible = en.isIntersecting;
-        if ((en.target as HTMLElement).id === 'result-card') resultVisible = en.isIntersecting && (en.target as HTMLElement).parentElement?.id === 'heute-result-slot';
-      }
-      updateFab();
-    },
-    { threshold: [0, 0.25, 0.5, 1] },
-  );
-  for (const sec of $$('.step-sec')) io.observe(sec);
-  const rc = document.getElementById('result-card');
-  if (rc) io.observe(rc);
-  window.addEventListener(
-    'scroll',
-    () => {
-      if (state.tab !== 'heute' || state.panel) return;
-      // der Abschnitt, der gerade das obere Drittel füllt
-      let best: string | null = null;
-      const line = window.innerHeight * 0.35;
-      for (const sec of $$('.step-sec')) if (sec.getBoundingClientRect().top < line) best = sec.id;
-      best ??= 'sec-day';
-      for (const b of $$('#steps .step')) b.classList.toggle('on', b.dataset.go === best);
-    },
-    { passive: true },
-  );
+  $<HTMLButtonElement>('#toern-chip').onclick = () => nav.tab('toern');
 
   new MutationObserver(schedule).observe(document.querySelector('main') as HTMLElement, {
     subtree: true,
@@ -300,13 +241,8 @@ export function initNav(): void {
     attributes: true,
     attributeFilter: ['hidden', 'disabled'],
   });
-  new MutationObserver(schedule).observe(document.querySelector('.statusbar') as HTMLElement, {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['hidden'],
-  });
   document.addEventListener('input', schedule);
   document.addEventListener('change', schedule);
-  apply(state);
+  apply(nav.state);
   schedule();
 }

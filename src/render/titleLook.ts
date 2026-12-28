@@ -16,10 +16,10 @@ export type TitleMood = 'ice' | 'alpen' | 'sunny' | 'neutral';
 export type SnowLevel = 'off' | 'light' | 'medium' | 'heavy';
 
 export const TITLE_MOODS: { id: TitleMood; label: string }[] = [
-  { id: 'ice', label: '❄️ Eisblau' },
-  { id: 'alpen', label: '🌄 Alpenglühen' },
-  { id: 'sunny', label: '☀️ Sonnig' },
-  { id: 'neutral', label: '⚪ Neutral' },
+  { id: 'ice', label: 'Eisblau' },
+  { id: 'alpen', label: 'Alpenglühen' },
+  { id: 'sunny', label: 'Sonnig' },
+  { id: 'neutral', label: 'Neutral' },
 ];
 
 export const SNOW_LEVELS: { id: SnowLevel; label: string }[] = [
