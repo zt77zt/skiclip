@@ -24,6 +24,8 @@ body {
 .sub { margin: 4px 0 0; color: var(--muted); }
 main { padding: 12px; display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
 .view, .view-home { display: grid; gap: 14px; min-width: 0; }
+/* sonst schiebt die Titelfoto-Leiste bei mehreren Aufnahmen die ganze Seite in die Breite */
+.view-home > * { min-width: 0; }
 body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Leiste unten */
@@ -129,6 +131,8 @@ input[type='text'], input[type='date'], input[type='datetime-local'], input[type
   font: inherit; font-size: 1rem;
 }
 textarea { resize: vertical; line-height: 1.4; }
+/* Beispieltexte: gut lesbar (6,4:1), durch Kursiv und Farbe klar anders als eigener Text */
+input::placeholder, textarea::placeholder { color: #94abc0; opacity: 1; font-style: italic; }
 input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .photo-item .caption { margin-top: 0; min-height: 48px; }
 
@@ -154,7 +158,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 
 .btn.small { min-height: 44px; font-size: 0.9rem; margin-top: 0; }
 
 .statusbar { position: fixed; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 26; padding: 0 12px; max-width: 640px; margin: 0 auto; }
-.statusbar > * { background: #1b3d5f; border-radius: 16px; padding: 12px 16px; margin: 0 0 10px; box-shadow: 0 -4px 20px rgba(0,0,0,0.4); }
+.statusbar .progress-box, .statusbar .error { background: #1b3d5f; border-radius: 16px; padding: 12px 16px; margin: 0 0 10px; box-shadow: 0 -4px 20px rgba(0,0,0,0.4); }
 .statusbar .error { background: #4a1f28; }
 .save-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid #2c5378; }
 .save-box h3 { margin: 0 0 4px; font-size: 1.05rem; }
@@ -264,6 +268,12 @@ details.card summary { font-weight: 700; font-size: 1.1rem; cursor: pointer; min
 .miles-list li .count { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 0.9rem; min-height: 40px; }
 .miles-list li .count input { width: 22px; height: 22px; accent-color: #ffb547; }
 .miles-list li.off > span { opacity: 0.45; text-decoration: line-through; }
+
+.media-needed { margin-top: 16px; }
+.media-needed p { margin: 0 0 10px; }
+
+/* nur für Screenreader */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Story-Bild */
 .story-box { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(169, 189, 208, 0.25); }
